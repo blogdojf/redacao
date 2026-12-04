@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Redação JF">
+<meta name="theme-color" content="#5b93b8">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Redação JF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: mesa de redação, direto, sem enfeite
+   IDEA: o "espelho" da redação, a lista de pautas do dia com nota e carimbo
+   PICTURE: a própria lista, notas grandes à esquerda como carimbo
+   COLOUR and TYPE: azul do Blog do JF (#5b93b8), grafite #46505c, branco; Barlow Condensed (a letra dos cards) + Inter
+   LAYOUT: barra de filtros fixa, lista em uma coluna larga, abas Novidades / Agentes / Fontes */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f9,#11161b);--card:light-dark(#fff,#19212a);--ink:light-dark(#1d242c,#e8eef3);--mut:light-dark(#5d6873,#9aa7b3);--line:light-dark(#dde4ea,#28323d);--azul:#5b93b8;--graf:#46505c;--alerta:#c8322a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--azul);color:#fff;padding:14px max(4vw,14px) 0}
+.topo{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0}
+h1 b{color:var(--graf)}
+.saude{font-size:13px;opacity:.95}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border:0;padding:10px 12px;flex:none;font:600 15px Inter;border-radius:8px 8px 0 0;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.filtros{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input,button.b{font:15px Inter;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px}
+input[type=search]{flex:1 1 180px}
+button.b{cursor:pointer}button.b.on{background:var(--graf);color:#fff;border-color:var(--graf)}
+main{padding:12px max(4vw,14px) 60px;max-width:1100px;margin:0 auto}
+.it{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.it.visto{opacity:.55}.it.plantao{border-color:var(--alerta);box-shadow:inset 4px 0 var(--alerta)}
+.nota{font:700 34px/1 "Barlow Condensed";text-align:center;border-radius:8px;padding:8px 0;background:var(--line);color:var(--mut)}
+.n9,.n10{background:var(--alerta);color:#fff}.n7,.n8{background:var(--azul);color:#fff}.n5,.n6{background:var(--graf);color:#fff}
+.tit{font:600 17px/1.3 Inter;color:inherit;text-decoration:none}.tit:hover{text-decoration:underline}
+.meta{font-size:13px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.mot{margin-top:5px}
+.acoes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acoes button{font:500 13px Inter;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:34px}
+.mais{font-size:13px;color:var(--mut);margin-top:4px}
+.selo{font:600 12px Inter;padding:2px 8px;border-radius:5px;white-space:nowrap}.s-alta{background:#fde7c8;color:#8a4b00}.s-oport{background:#d8f1e2;color:#156a3a}.s-cob{background:var(--line);color:var(--mut)}
+.trends{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:13px}.trends b{margin-right:4px}.trends span{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px 10px}
+.tag{background:light-dark(#e6eff6,#203040);color:light-dark(#2d5f80,#a9cbe3);padding:1px 7px;border-radius:5px}
+.vazio{padding:40px;text-align:center;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.ok{color:#2e8b57}.err{color:var(--alerta)}
+.form{display:grid;gap:12px;max-width:820px}.form label{font-weight:600;font-size:14px;display:grid;gap:4px}.form textarea{font:15px/1.5 Inter;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;min-height:90px}.form input,.form select{width:100%}
+.formatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.formatos button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;cursor:pointer;font:14px Inter}.formatos button b{display:block;font-size:15px}.formatos button[aria-pressed=true]{border-color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}details.sec summary{font-weight:600;cursor:pointer;min-height:30px}details.sec[open]{display:grid;gap:10px}
+.modo{display:flex;gap:6px}.modo button{font:13px Inter;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}.modo button.on{background:var(--graf);color:#fff}
+.andamento{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;gap:12px;align-items:center}.giro{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--azul);border-radius:50%;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.giro{animation:none}}
+.res{display:grid;gap:14px;max-width:900px}.bloco{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.bloco h2{font:700 22px "Barlow Condensed";margin:0 0 8px}
+.tit-op{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}.tit-op b{font-size:17px;display:block}.tit-op small{color:var(--mut)}
+.texto h3{font:700 20px "Barlow Condensed";margin:18px 0 6px}.texto p{margin:0 0 10px}
+.campo{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.campo span:first-child{color:var(--mut)}
+.cp{font:500 12px Inter;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:4px 8px;cursor:pointer}
+.sit-divergente{color:var(--alerta);font-weight:600}.sit-confirmado{color:#2e8b57}.sit-nao_achei{color:#b26b00}
+.alerta{background:light-dark(#fff3f2,#2a1716);border:1px solid light-dark(#f3c6c2,#5a2a26);border-radius:8px;padding:10px 12px;margin-bottom:6px}
+@media(max-width:600px){.campo{grid-template-columns:1fr auto}.campo span:first-child{grid-column:1/-1}}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.foto{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);cursor:pointer;text-align:left;padding:0;color:var(--ink);font:12px/1.35 Inter}.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.foto span{display:block;padding:6px 8px}.foto[aria-pressed=true]{box-shadow:0 0 0 3px var(--azul)}
+.rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.rk .bloco h2{font-size:20px;display:flex;justify-content:space-between;gap:8px}.rk ol{margin:0;padding-left:22px}.rk li{margin:0 0 8px}.rk li a{color:inherit;font-weight:500}.rk .nt{display:inline-block;min-width:22px;text-align:center;border-radius:4px;font:700 13px "Barlow Condensed";padding:1px 4px;margin-right:4px;background:var(--line)}.rk .nt.f{background:var(--azul);color:#fff}.rk .nt.p{background:var(--alerta);color:#fff}
+.chave{max-width:420px;margin:60px auto;background:var(--card);padding:24px;border-radius:12px;border:1px solid var(--line)}
+.chave input{width:100%;margin:10px 0}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+@media(max-width:600px){h1{font-size:28px}.it{grid-template-columns:44px minmax(0,1fr)}.nota{font-size:26px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="topo"><h1>REDAÇÃO <b>JF</b></h1><span class="saude" id="saude">carregando…</span></div>
+  <nav role="tablist">
+    <button role="tab" data-aba="novidades" aria-selected="true">Novidades</button>
+    <button role="tab" data-aba="rankings" aria-selected="false">Rankings</button>
+    <button role="tab" data-aba="agentes" aria-selected="false">Agentes</button>
+    <button role="tab" data-aba="fontes" aria-selected="false">Fontes</button>
+    <button role="tab" data-aba="redator" aria-selected="false">Redator</button>
+    <button role="tab" data-aba="editor" aria-selected="false">Editor</button>
+    <button role="tab" data-aba="redes" aria-selected="false">Redes</button>
+    <button role="tab" data-aba="transcritor" aria-selected="false">Transcritor</button>
+    <button role="tab" data-aba="primeiro" aria-selected="false">Saiu primeiro?</button>
+    <button role="tab" data-aba="historico" aria-selected="false">Histórico</button>
+  </nav>
+</header>
+<div class="filtros" id="filtros">
+  <select id="f-horas" aria-label="Período"><option value="3">últimas 3 h</option><option value="6">últimas 6 h</option><option value="12" selected>últimas 12 h</option><option value="24">últimas 24 h</option><option value="72">3 dias</option></select>
+  <select id="f-nota" aria-label="Nota mínima"><option value="0">toda nota</option><option value="5">nota 5+</option><option value="6" selected>nota 6+</option><option value="7">nota 7+</option><option value="9">só fortes (9+)</option></select>
+  <select id="f-ordem" aria-label="Ordem"><option value="ranking" selected>Ranking JF</option><option value="nota">só a nota</option><option value="hora">mais recentes</option></select>
+  <select id="f-agente" aria-label="Agente"><option value="">todos os agentes</option></select>
+  <select id="f-tema" aria-label="Tema"><option value="">todos os temas</option></select>
+  <input type="search" id="f-busca" placeholder="buscar no título">
+  <button class="b" id="f-novos" aria-pressed="false">só não vistas</button>
+  <button class="b" id="f-guard" aria-pressed="false">guardadas</button>
+</div>
+<main id="main"></main>
+<script>
+{
+const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
+const CHAVE_EMBUTIDA = "__RONDA_CHAVE__";
+const TEMAS = ["poder_publico","seguranca","servico","transporte","saude","educacao","concursos","agro","esporte","cultura","clima","economia","outros"];
+const NOME_TEMA = {poder_publico:"poder público",seguranca:"segurança",servico:"serviço",transporte:"transporte",saude:"saúde",educacao:"educação",concursos:"concursos",agro:"agro",esporte:"esporte",cultura:"cultura",clima:"clima",economia:"economia",outros:"outros"};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let chave = CHAVE_EMBUTIDA.startsWith("__") ? (localStorage.getItem("rondaChave") || "") : CHAVE_EMBUTIDA;
+let aba = "novidades", agentes = [], itens = [];
+const est = { novos: false, guard: false };
+
+async function api(acao, params = {}, corpo) {
+  const q = new URLSearchParams({ acao, chave, ...params });
+  const r = await fetch(`${API}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  if (r.status === 401) { pedirChave(); throw new Error("chave"); }
+  return r.json();
+}
+
+function pedirChave() {
+  $("#filtros").hidden = true;
+  $("#main").innerHTML = `<div class="chave"><b>Chave da Ronda</b><p>Cole a chave da Redação JF (a RONDA_CHAVE, que está no arquivo de segredos no computador). Ela fica guardada só neste aparelho; sem ela, ninguém vê nada.</p><input id="k" type="password" autocomplete="off"><button class="b on" id="kok">Entrar</button></div>`;
+  $("#kok").onclick = () => { chave = $("#k").value.trim(); try { localStorage.setItem("rondaChave", chave); } catch {} $("#filtros").hidden = false; iniciar(); };
+}
+
+const hora = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const chaveTitulo = (t) => new Set(t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+function agrupar(lista) {
+  const grupos = [];
+  for (const it of lista) {
+    const k = chaveTitulo(it.titulo);
+    const g = grupos.find((g) => { let c = 0; for (const w of k) if (g.k.has(w)) c++; return c >= 4 && c / Math.min(k.size, g.k.size) >= 0.6; });
+    if (g) g.outros.push(it); else grupos.push({ k, it, outros: [] });
+  }
+  return grupos;
+}
+
+let trendsHtml = "";
+async function carregarTrends() {
+  try {
+    const t = await api("tendencias");
+    const sp = t.filter((x) => x.geo === "BR-SP").slice(0, 8), br = t.filter((x) => x.geo === "BR").slice(0, 8);
+    const linha = (rot, l) => l.length ? `<div class="trends"><b>${rot}</b>${l.map((x) => `<span>${esc(x.termo)}${x.trafego ? ` · ${x.trafego >= 1000 ? Math.round(x.trafego / 1000) + " mil" : x.trafego}+` : ""}</span>`).join("")}</div>` : "";
+    trendsHtml = linha("Em alta em SP:", sp) + linha("No Brasil:", br);
+  } catch { trendsHtml = ""; }
+}
+async function carregarNovidades() {
+  await carregarTrends();
+  const p = { horas: $("#f-horas").value, nota_min: $("#f-nota").value };
+  if ($("#f-agente").value) p.agente = $("#f-agente").value;
+  if ($("#f-tema").value) p.tema = $("#f-tema").value;
+  if ($("#f-busca").value.trim()) p.busca = $("#f-busca").value.trim();
+  if (est.novos) p.so_novos = "1";
+  if (est.guard) p.guardados = "1";
+  itens = await api("novidades", p);
+  if (!Array.isArray(itens)) itens = [];
+  const lista = $("#f-nota").value === "0" ? itens : itens.filter((i) => i.nota != null);
+  const ordem = $("#f-ordem").value;
+  const recente = (a, b) => (b.achado_em > a.achado_em ? 1 : -1);
+  lista.sort((a, b) => (b.plantao - a.plantao) || (ordem === "hora" ? recente(a, b) : ordem === "nota" ? ((b.nota ?? -1) - (a.nota ?? -1)) || recente(a, b) : ((b.ranking ?? (b.nota ?? -1) * 10) - (a.ranking ?? (a.nota ?? -1) * 10)) || recente(a, b)));
+  const grupos = agrupar(lista);
+  const semNota = itens.filter((i) => i.nota == null).length;
+  $("#main").innerHTML = trendsHtml + (semNota ? `<p class="mais">${semNota} matéria(s) nova(s) ainda esperando nota da IA.</p>` : "") +
+    (grupos.length ? grupos.map(({ it, outros }) => `
+    <article class="it ${it.visto ? "visto" : ""} ${it.plantao ? "plantao" : ""}" data-id="${it.id}">
+      <div class="nota n${it.nota ?? ""}">${it.nota ?? "–"}</div>
+      <div>
+        <a class="tit" href="${esc(it.url)}" target="_blank" rel="noopener">${it.plantao ? "🚨 " : ""}${esc(it.titulo)}</a>
+        <div class="meta"><span>${esc(dominio(it.url))}</span><span>${esc(it.ronda_agentes?.nome)}</span>${it.local ? `<span>${esc(it.local)}</span>` : ""}${it.tema ? `<span class="tag">${esc(NOME_TEMA[it.tema] || it.tema)}</span>` : ""}${it.em_alta ? `<span class="selo s-alta">em alta no Google: ${esc(it.em_alta)}</span>` : ""}${it.oportunidade ? `<span class="selo s-oport">oportunidade · só ${it.cobertura} veículo${it.cobertura > 1 ? "s" : ""}</span>` : it.cobertura > 1 ? `<span class="selo s-cob">${it.cobertura} veículos</span>` : ""}<span>${hora(it.publicado_em || it.achado_em)}</span></div>
+        ${it.motivo ? `<div class="mot">${esc(it.motivo)}</div>` : ""}
+        ${outros.length ? `<div class="mais">também em: ${outros.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(dominio(o.url))}</a>`).join(", ")}</div>` : ""}
+        <div class="acoes">
+          <button data-a="escrever">Escrever matéria</button>
+          <button data-a="copiar">Copiar link</button>
+          <button data-a="visto">${it.visto ? "Marcar como nova" : "Já vi"}</button>
+          <button data-a="guardar">${it.guardado ? "Tirar dos guardados" : "Guardar pauta"}</button>
+        </div>
+      </div>
+    </article>`).join("") : `<div class="vazio">Nada com esses filtros. Baixe a nota mínima ou aumente o período.</div>`);
+}
+
+async function carregarAgentes() {
+  agentes = await api("agentes");
+  $("#main").innerHTML = `<table class="stack"><thead><tr><th>Agente</th><th>Novas 24 h</th><th>Fortes (7+)</th><th>Não vistas</th><th>Fontes ok</th><th>Com erro</th><th>Lê a cada</th></tr></thead><tbody>${
+    agentes.map((a) => `<tr><td><a href="#" data-ag="${a.id}">${esc(a.nome)}</a></td><td class="n">${a.novidades_24h}</td><td class="n">${a.fortes_24h}</td><td class="n">${a.nao_vistas}</td><td class="n ok">${a.fontes_ok}/${a.fontes}</td><td class="n ${a.fontes_erro ? "err" : ""}">${a.fontes_erro}</td><td class="n">${a.intervalo_min} min</td></tr>`).join("")}</tbody></table>`;
+}
+
+async function carregarFontes() {
+  const ag = $("#f-agente").value;
+  const fs = await api("fontes", ag ? { agente: ag } : {});
+  const nomeAg = Object.fromEntries(agentes.map((a) => [a.id, a.nome]));
+  $("#main").innerHTML = `
+    <form id="nova" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <select id="nova-ag" aria-label="Agente da nova fonte">${agentes.map((a) => `<option value="${a.id}" ${String(a.id) === ag ? "selected" : ""}>${esc(a.nome)}</option>`).join("")}</select>
+      <input id="nova-url" type="url" placeholder="https://site-novo.com.br" style="flex:1 1 240px" required>
+      <button class="b on">Adicionar fonte</button>
+    </form>
+    <table class="stack"><thead><tr><th>Fonte</th><th>Agente</th><th>Jeito de ler</th><th>Última leitura</th><th>Situação</th></tr></thead><tbody>${
+    fs.map((f) => `<tr><td><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url.replace(/^https?:\/\/(www\.)?/, ""))}</a></td><td>${esc(nomeAg[f.agente_id] || "")}</td><td>${esc(f.modo)}</td><td>${hora(f.ultima_em)}</td><td class="${f.falhas_seguidas ? "err" : "ok"}">${esc(f.ultimo_status || "ainda não lida")}</td></tr>`).join("")}</tbody></table>`;
+  $("#nova").onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await api("fonte", {}, { agente_id: Number($("#nova-ag").value), url: $("#nova-url").value.trim() });
+    if (r.erro) { $("#nova-url").setCustomValidity(r.erro); $("#nova-url").reportValidity(); return; }
+    carregarFontes();
+  };
+}
+
+async function carregarSaude() {
+  const s = await api("saude");
+  const ult = s.passadas?.[0];
+  $("#saude").textContent = `${s.fontes} fontes · ${s.fontes - s.fontes_com_erro} lendo bem · última ronda ${ult ? hora(ult.inicio) : "–"}${s.sem_nota ? ` · ${s.sem_nota} esperando nota` : ""}`;
+}
+
+// ---------- Redator, Editor e Histórico ----------
+const API_RED = API.replace("ronda-api", "redator");
+const FORMATOS = [
+  ["hard_news", "hard news", "notícias diárias e breaking news"], ["suite", "suíte", "atualizar cobertura em andamento"],
+  ["nota_rapida", "nota rápida", "pingos, newsletter, plantão"], ["servico", "jornalismo de serviço", "guias, passo a passo"],
+  ["reportagem", "reportagem", "apuração com contrapontos"], ["entenda", "entenda o caso", "simplificar história complexa"],
+  ["evergreen", "evergreen", "temas que não vencem amanhã"], ["radio", "boletim de rádio", "leitura em voz alta"],
+  ["release", "via release", "comunicados de assessoria"], ["transcricao", "via transcrição", "entrevistas, vídeos"],
+  ["pdf", "via PDF", "relatórios e processos"],
+];
+let rascunho = null, formato = "hard_news", pdfB64 = null, acompanhando = null;
+
+async function red(acao, params = {}, corpo) {
+  const q = new URLSearchParams({ acao, chave, ...params });
+  const r = await fetch(`${API_RED}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.status);
+  return j;
+}
+
+const modo = (id) => `<div class="modo" data-modo="${id}">${["automático", "forçado", "bloqueado"].map((m, i) => `<button type="button" class="${i ? "" : "on"}">${m}</button>`).join("")}</div>`;
+
+function telaRedator() {
+  const r = rascunho || {};
+  if (r.formato) formato = r.formato;
+  $("#main").innerHTML = `<form class="form" id="fr">
+    ${r.formato ? "" : ""}<div class="formatos">${FORMATOS.map(([k, n, d]) => `<button type="button" data-f="${k}" aria-pressed="${k === formato}"><b>${n}</b>${d}</button>`).join("")}</div>
+    ${r.titulo ? `<p class="mais">${r.formato === "transcricao" ? "Transcrição" : "Pauta da Ronda"}: ${esc(r.titulo)}</p>` : ""}
+    <label>Link da fonte<input id="r-url" type="url" placeholder="https://..." value="${esc(r.fonte_url || "")}"></label>
+    <label>Ou cole a íntegra do texto-base<textarea id="r-texto" placeholder="Da manchete até o fim da notícia. Se o site bloquear a leitura, cole aqui.">${esc(r.fonte_texto || "")}</textarea></label>
+    <label>Data de publicação da fonte<input id="r-data" placeholder="deixe vazio para usar a da página"></label>
+    <label>Crédito ao veículo ou instituição<select id="r-credito"><option value="sim">sim</option><option value="não">não</option></select></label>
+    <details class="sec"><summary>Direcionamento da pauta</summary>
+      <label>Orientação do lide<textarea id="r-lide" placeholder="ex.: abrir por quem pega o trem em Pirituba"></textarea></label>
+      <label>Por que essa matéria importa?<textarea id="r-importa"></textarea></label></details>
+    <details class="sec"><summary>Estrutura do texto</summary>
+      <label>Intertítulos ${modo("intertitulos")}</label><label>Instruções para intertítulos<input id="r-inter"></label>
+      <label>Listas e tópicos ${modo("listas")}</label><label>Instruções para listas<input id="r-listas"></label></details>
+    <details class="sec"><summary>Informações complementares</summary>
+      <label>Declarações de fontes relevantes (que você apurou)<textarea id="r-decl"></textarea></label>
+      <label>Contexto e informação adicional<textarea id="r-ctx"></textarea></label>
+      <label>Link complementar (página)<input id="r-link2" type="url"></label>
+      <label>Link de vídeo do YouTube<input id="r-yt" type="url"></label>
+      <label>Anexar PDF (até 10 MB)<input id="r-pdf" type="file" accept="application/pdf"></label></details>
+    <button class="b on" style="min-height:48px;font-weight:600">Gerar matéria</button>
+    <p class="mais">Leva de 1 a 3 minutos: lê a fonte, confere data e números na fonte oficial, escreve no seu estilo e passa no anti-plágio. Pode trocar de aba enquanto isso.</p>
+  </form>`;
+  document.querySelectorAll(".formatos button").forEach((b) => b.onclick = () => { formato = b.dataset.f; document.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+  document.querySelectorAll(".modo button").forEach((b) => b.onclick = () => { b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); });
+  $("#r-pdf").onchange = (e) => {
+    const f = e.target.files[0]; pdfB64 = null; if (!f) return;
+    if (f.size > 10e6) { e.target.value = ""; e.target.setCustomValidity("PDF maior que 10 MB"); e.target.reportValidity(); return; }
+    const rd = new FileReader(); rd.onload = () => { pdfB64 = String(rd.result).split(",")[1]; }; rd.readAsDataURL(f);
+  };
+  $("#fr").onsubmit = async (e) => {
+    e.preventDefault();
+    const m = (id) => document.querySelector(`[data-modo=${id}] .on`).textContent;
+    const ficha = {
+      data_fonte: $("#r-data").value, credito: $("#r-credito").value, lide: $("#r-lide").value, por_que_importa: $("#r-importa").value,
+      intertitulos: m("intertitulos"), intertitulos_instr: $("#r-inter").value, listas: m("listas"), listas_instr: $("#r-listas").value,
+      declaracoes: $("#r-decl").value, contexto: $("#r-ctx").value, link_complementar: $("#r-link2").value, youtube: $("#r-yt").value,
+    };
+    const btn = e.submitter; btn.disabled = true; btn.textContent = "Enviando…";
+    try {
+      const { id } = await red("criar", {}, { formato, fonte_url: $("#r-url").value.trim(), fonte_texto: $("#r-texto").value, ficha, pdf_base64: pdfB64, ronda_item_id: r.ronda_item_id });
+      rascunho = null; pdfB64 = null; acompanhar(id);
+    } catch (err) { btn.disabled = false; btn.textContent = "Gerar matéria"; alertaForm(err.message); }
+  };
+}
+function alertaForm(msg) { const p = document.createElement("p"); p.className = "alerta"; p.textContent = `Não deu: ${msg}`; $("#main").prepend(p); }
+
+function telaEditor() {
+  $("#main").innerHTML = `<form class="form" id="fe">
+    <label>Conteúdo da matéria<textarea id="e-texto" style="min-height:320px" placeholder="Cole a matéria inteira (título, linha fina e texto)."></textarea></label>
+    <label>Pedido especial (opcional)<input id="e-instr" placeholder="ex.: encurtar para 4 parágrafos, focar em quem mora na Zona Leste"></label>
+    <button class="b on" style="min-height:48px;font-weight:600">Editar matéria</button>
+    <p class="mais">Passa pelos cinco agentes: revisor, padrão editorial, fluidez, SEO/GEO e metadados. Sem crédito.</p></form>`;
+  $("#fe").onsubmit = async (e) => {
+    e.preventDefault(); const btn = e.submitter; btn.disabled = true; btn.textContent = "Enviando…";
+    try { const { id } = await red("editar", {}, { texto: $("#e-texto").value, ficha: { instrucoes: $("#e-instr").value } }); acompanhar(id); }
+    catch (err) { btn.disabled = false; btn.textContent = "Editar matéria"; alertaForm(err.message); }
+  };
+}
+
+async function telaHistorico() {
+  const l = await red("lista");
+  $("#main").innerHTML = l.length ? `<table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>Título</th><th>Situação</th></tr></thead><tbody>${l.map((p) =>
+    `<tr><td>${hora(p.criado_em)}</td><td>${p.tipo === "redes" ? "redes" : p.tipo === "editor" ? "editor" : esc((FORMATOS.find((f) => f[0] === p.formato) || [, p.formato])[1])}</td><td><a href="#" data-ped="${p.id}">${esc(p.titulos?.[0]?.titulo || p.fonte_lida?.titulo || (p.tipo === "redes" ? "pacote das redes" : "(sem título ainda)"))}</a></td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="vazio">Nenhuma matéria ainda. Use o Redator ou o botão "Escrever matéria" da Ronda.</div>`;
+  document.querySelectorAll("[data-ped]").forEach((a) => a.onclick = (e) => { e.preventDefault(); acompanhar(Number(a.dataset.ped)); });
+}
+
+async function acompanhar(id) {
+  acompanhando = id;
+  while (acompanhando === id) {
+    let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
+    if (p.status === "pronta") return mostrarResultado(p);
+    if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+}
+
+function md(t) {
+  const linha = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return String(t || "").split(/\n{2,}/).map((b) => {
+    if (/^###\s/.test(b)) return `<h3>${linha(b.replace(/^###\s*/, ""))}</h3>`;
+    if (/^(\s*[-*]|\s*\d+\.)\s/.test(b)) return `<ul>${b.split("\n").map((l) => `<li>${linha(l.replace(/^\s*([-*]|\d+\.)\s*/, ""))}</li>`).join("")}</ul>`;
+    return `<p>${linha(b).replace(/\n/g, "<br>")}</p>`;
+  }).join("");
+}
+const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/^###\s*/gm, "");
+const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
+
+function mostrarResultado(p) {
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba)) return;
+  if (p.tipo === "redes") return mostrarRedes(p);
+  const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
+  const seo = r.seo || {};
+  const probs = [...(c.copiados || []).map((x) => `trecho copiado: "${x}"`), ...(c.numeros_fora || []).map((x) => `número fora da fonte: ${x}`), ...(c.citacoes_fora || []).map((x) => `citação que não bate: "${x}"`), ...(c.cara_de_ia || [])];
+  $("#main").innerHTML = `<div class="res">
+    <div class="bloco"><h2>${c.ok ? "Pronta e conferida" : "Pronta, com pontos para revisar"}</h2>
+      <div class="mais">${p.tipo === "editor" ? "Editada pelos cinco agentes" : `${esc(r.formato_usado || "")} · fonte: ${esc(p.fonte_lida?.veiculo || "texto colado")}${c.reescritas ? ` · reescrita ${c.reescritas}x até zerar o anti-plágio` : ""}`}</div>
+      ${probs.length ? probs.map((x) => `<div class="alerta">${esc(x)}</div>`).join("") : `<p class="ok">Anti-plágio zerado, números e citações batem com a fonte, sem marcas de texto de IA.</p>`}</div>
+    ${a?.alertas?.length ? `<div class="bloco"><h2>Antes de publicar</h2>${a.alertas.map((x) => `<div class="alerta">${esc(x)}</div>`).join("")}</div>` : ""}
+    ${p.tipo === "redator" ? `<div class="acoes"><button class="b on" id="ir-redes">Fazer as redes desta matéria</button></div>` : ""}
+    <div class="bloco"><h2>Títulos (escolha 1)</h2>${(r.titulos || []).map((t) => `<div class="tit-op"><small>${esc(t.tipo)}</small><b>${esc(t.titulo)}</b>${esc(t.linha_fina)}<div class="acoes">${cp(t.titulo, "Copiar título")} ${cp(t.linha_fina, "Copiar linha fina")}</div></div>`).join("")}</div>
+    ${p.tipo === "redator" ? blocoFotos() : ""}
+    <div class="bloco texto"><h2>Texto ${cp(textoPuro(r.texto_md) + (r.credito ? "\n\n" + textoPuro(r.credito) : ""), "Copiar texto")}</h2>${md(r.texto_md)}${r.credito ? md(r.credito) : ""}</div>
+    ${r.a_apurar?.length ? `<div class="bloco"><h2>A apurar</h2><ul>${r.a_apurar.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <div class="bloco"><h2>SEO</h2>${[["Palavra-chave", seo.palavra_chave], ["Título SEO", seo.titulo_seo], ["Slug", seo.slug], ["Meta descrição", seo.meta_descricao], ["Tags", (seo.tags || []).join(", ")]]
+      .map(([k, v]) => `<div class="campo"><span>${k}</span><span>${esc(v)}</span>${cp(v || "")}</div>`).join("")}</div>
+    <div class="bloco"><h2>Redes</h2><div class="campo"><span>Boletim do WhatsApp</span><span>${esc(r.redes?.chamada_whatsapp)}</span>${cp(r.redes?.chamada_whatsapp || "")}</div>
+      <div class="campo"><span>Legenda curta</span><span>${esc(r.redes?.legenda_curta)}</span>${cp(r.redes?.legenda_curta || "")}</div></div>
+    ${r.mudancas?.length ? `<div class="bloco"><h2>O que mudou</h2>${r.mudancas.map((m) => `<div class="campo"><span>${esc(m.agente)}</span><span><s>${esc(m.antes)}</s><br>${esc(m.depois)}</span><span></span></div>`).join("")}</div>` : ""}
+    ${a?.fatos?.length ? `<details class="bloco"><summary><b>Fatos conferidos na fonte oficial (${a.fatos.filter((f) => f.situacao === "confirmado").length} confirmados, ${a.fatos.filter((f) => f.situacao === "divergente").length} divergentes)</b></summary>
+      ${a.fatos.filter((f) => f.situacao !== "nao_precisa").map((f) => `<div class="campo"><span class="sit-${f.situacao}">${f.situacao.replace("_", " ")}</span><span>${esc(f.fato)}${f.correcao ? `<br><small>${esc(f.correcao)}</small>` : ""}</span><span>${f.fonte_primaria ? `<a href="${esc(f.fonte_primaria)}" target="_blank" rel="noopener">fonte</a>` : ""}</span></div>`).join("")}</details>` : ""}
+  </div>`;
+  document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  const ir = $("#ir-redes"); if (ir) ir.onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
+  if (p.tipo === "redator" && $("#ff")) ligarFotos({ pedido_id: p.id });
+}
+
+// ---------- Fotos livres ----------
+let creditoFoto = "";
+async function buscarFotosUI(alvo, corpo, aoEscolher) {
+  alvo.innerHTML = `<div class="andamento"><div class="giro"></div><div>Procurando fotos com licença livre (Flickr e Wikimedia)…</div></div>`;
+  try {
+    const j = await red("imagens", {}, corpo);
+    if (!j.fotos.length) { alvo.innerHTML = `<p class="mais">Nada com licença livre para "${esc(j.consultas.join('", "'))}". Tente outra busca.</p>`; return; }
+    alvo.innerHTML = `<p class="mais">Buscas: ${esc(j.consultas.join(" · "))}. Todas permitem uso comercial e edição; use sempre o crédito.</p>
+      <div class="fotos">${j.fotos.map((f, i) => `<button type="button" class="foto" data-i="${i}"><img src="${esc(f.thumb)}" alt="${esc(f.titulo)}" loading="lazy"><span><b>${esc(f.licenca)}</b> · ${esc(f.fonte)}<br>${esc(f.autor)}${f.aviso ? `<br><i>${esc(f.aviso)}</i>` : ""}</span></button>`).join("")}</div>`;
+    alvo.querySelectorAll(".foto").forEach((b) => b.onclick = () => {
+      alvo.querySelectorAll(".foto").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      aoEscolher(j.fotos[Number(b.dataset.i)]);
+    });
+  } catch (e) { alvo.innerHTML = `<div class="alerta">Não deu: ${esc(e.message)}</div>`; }
+}
+function blocoFotos(corpoInicial) {
+  return `<div class="bloco"><h2>Fotos livres para a matéria</h2>
+    <form id="ff" style="display:flex;gap:8px;flex-wrap:wrap"><input id="ff-q" placeholder="ou digite o que buscar (ex.: Ponte Estaiada, Hospital das Clínicas)" style="flex:1 1 260px"><button class="b on">Buscar fotos</button></form>
+    <div id="ff-res"></div><div id="ff-esc"></div></div>`;
+}
+function ligarFotos(corpoInicial, aoEscolher) {
+  const ok = (f) => {
+    creditoFoto = f.credito;
+    $("#ff-esc").innerHTML = `<div class="campo"><span>Foto escolhida</span><span><a href="${esc(f.pagina)}" target="_blank" rel="noopener">${esc(f.titulo)}</a><br>${esc(f.credito)}</span>${cp(f.credito, "Copiar crédito")}</div>
+      <div class="campo"><span>Link da imagem</span><span style="overflow-wrap:anywhere">${esc(f.url)}</span>${cp(f.url, "Copiar link")}</div>`;
+    $("#ff-esc").querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+    if (aoEscolher) aoEscolher(f);
+  };
+  $("#ff").onsubmit = (e) => { e.preventDefault(); const q = $("#ff-q").value.trim(); buscarFotosUI($("#ff-res"), q ? { consulta: q } : corpoInicial, ok); };
+  if (corpoInicial) buscarFotosUI($("#ff-res"), corpoInicial, ok);
+}
+
+// ---------- Rankings ----------
+const REGIOES = [["capital_toda","Capital (cidade toda)"],["capital_centro","Capital · Centro"],["capital_norte","Capital · Zona Norte"],["capital_noroeste","Capital · Noroeste"],["capital_leste","Capital · Zona Leste"],["capital_sul","Capital · Zona Sul"],["capital_oeste","Capital · Zona Oeste"],["grande_sp","Grande SP"],["litoral","Litoral e Vale do Ribeira"],["vale_paraiba","Vale do Paraíba e Litoral Norte"],["campinas_jundiai_piracicaba","Campinas, Jundiaí e Piracicaba"],["sorocaba_itapeva","Sorocaba e Itapeva"],["ribeirao_franca_central","Ribeirão Preto, Franca e Central"],["bauru_marilia","Bauru e Marília"],["oeste_paulista","Oeste Paulista"],["estado_sp","Estado de SP"],["brasil","Brasil"],["mundo","Mundo"]];
+let rkVisao = "regiao", rkHoras = "24";
+async function telaRankings() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Montando os rankings…</div></div>`;
+  const lista = await api("novidades", { horas: rkHoras, nota_min: 5, limite: 1500 });
+  const rank = (a, b) => (b.plantao - a.plantao) || ((b.ranking ?? b.nota * 10) - (a.ranking ?? a.nota * 10));
+  // uma notícia por grupo (a mesma história em vários veículos conta uma vez)
+  const vistos = new Set(), unicos = [];
+  for (const i of [...lista].sort(rank)) { const g = i.grupo || i.id; if (!vistos.has(g)) { vistos.add(g); unicos.push(i); } }
+  const item = (i) => `<li><span class="nt ${i.plantao ? "p" : i.nota >= 7 ? "f" : ""}">${i.nota}</span><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.titulo)}</a>
+    <div class="mais">${esc(i.local || "")}${i.cobertura > 1 ? ` · ${i.cobertura} veículos` : ""}${i.oportunidade ? " · oportunidade" : ""}${i.em_alta ? " · em alta no Google" : ""} · <a href="#" data-esc="${i.id}">escrever</a></div></li>`;
+  let grupos = [];
+  if (rkVisao === "regiao") grupos = REGIOES.map(([k, n]) => [n, unicos.filter((i) => i.regiao === k)]);
+  else if (rkVisao === "tema") grupos = TEMAS.map((t) => [NOME_TEMA[t], unicos.filter((i) => i.tema === t)]);
+  else {
+    const porCidade = {};
+    for (const i of unicos) { const c = (i.local || "").split("·")[0].trim(); if (c && !/^(brasil|são paulo \(estado\)|estado de são paulo)$/i.test(c)) (porCidade[c] ||= []).push(i); }
+    grupos = Object.entries(porCidade).sort((a, b) => b[1].length - a[1].length).slice(0, 24);
+  }
+  grupos = grupos.filter(([, l]) => l.length);
+  $("#main").innerHTML = `<div class="filtros" style="position:static;padding:0 0 12px;border:0">
+      <div class="modo" id="rk-visao">${[["regiao", "Por região"], ["tema", "Por tema"], ["cidade", "Por cidade"]].map(([k, n]) => `<button type="button" data-v="${k}" class="${rkVisao === k ? "on" : ""}">${n}</button>`).join("")}</div>
+      <select id="rk-horas" aria-label="Período">${[["6", "últimas 6 h"], ["12", "últimas 12 h"], ["24", "últimas 24 h"], ["72", "3 dias"]].map(([v, n]) => `<option value="${v}" ${v === rkHoras ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <span class="mais">${unicos.length} notícias (nota 5+), cada história contada uma vez</span></div>
+    ${grupos.length ? `<div class="rk">${grupos.map(([n, l]) => `<div class="bloco"><h2><span>${esc(n)}</span><small class="mais">${l.length}</small></h2><ol>${l.slice(0, 5).map(item).join("")}</ol></div>`).join("")}</div>` : `<div class="vazio">Sem notícias nesse período.</div>`}`;
+  document.querySelectorAll("#rk-visao button").forEach((b) => b.onclick = () => { rkVisao = b.dataset.v; telaRankings(); });
+  $("#rk-horas").onchange = (e) => { rkHoras = e.target.value; telaRankings(); };
+  document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const i = unicos.find((x) => x.id == a.dataset.esc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+}
+
+// ---------- Saiu primeiro? ----------
+async function telaPrimeiro() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Comparando as matérias do blog com a Ronda…</div></div>`;
+  const l = await api("primeiro");
+  const linha = (c) => `<li><b>${esc(c.veiculo)}</b> · ${hora(c.quando)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.titulo)}</a></li>`;
+  const primeiras = l.filter((m) => m.posicao === 1 && m.depois.length).length;
+  $("#main").innerHTML = l.length ? `<p class="mais">Matérias do blog dos últimos 7 dias comparadas com os sites da Ronda (a mesma notícia em outro veículo, 2 dias antes ou depois). ${primeiras ? `<b>${primeiras} vez(es) o Blog do JF saiu na frente de outros veículos.</b>` : ""}</p>
+    <div class="res">${l.map((m) => `<div class="bloco"><h2><span>${m.posicao === 1 ? "1º" : m.posicao + "º"}</span> <a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(m.titulo)}</a></h2>
+      <div class="mais">Publicada ${hora(m.quando)} · ${m.antes.length} veículo(s) antes · ${m.depois.length} depois</div>
+      ${m.antes.length ? `<h3 style="font:700 17px 'Barlow Condensed';margin:10px 0 4px">Antes do blog</h3><ul>${m.antes.map(linha).join("")}</ul>` : ""}
+      ${m.depois.length ? `<h3 style="font:700 17px 'Barlow Condensed';margin:10px 0 4px">Depois do blog</h3><ul>${m.depois.map(linha).join("")}</ul>` : ""}
+      ${!m.antes.length && !m.depois.length ? `<p class="mais">Nenhum outro veículo da Ronda deu essa notícia (ainda).</p>` : ""}</div>`).join("")}</div>`
+    : `<div class="vazio">Nenhuma matéria do blog nos últimos 7 dias. A Ronda lê o feed do blog a cada 30 minutos.</div>`;
+}
+
+// ---------- Transcritor ----------
+let ultimaTransc = null;
+function telaTranscritor() {
+  if (!LOCAL) { $("#main").innerHTML = `<div class="vazio">O Transcritor roda no seu computador: abra o painel pelo atalho "Redação JF".</div>`; return; }
+  $("#main").innerHTML = `<form class="form" id="ft">
+    <label>Link público (YouTube, Instagram, X, Facebook)<input id="t-link" type="url" placeholder="https://..."></label>
+    <label>Ou o arquivo (mp3, m4a, wav, mp4, mov, webm...)<input id="t-arq" type="file" accept="audio/*,video/*"></label>
+    <button class="b on" style="min-height:48px;font-weight:600">Transcrever</button>
+    <p class="mais">Roda no seu computador, de graça, sem mandar o áudio para fora. Leva mais ou menos metade do tempo do vídeo. A transcrição fica salva em "Transcrições Blog do JF" na Área de Trabalho.</p></form>
+    <div id="t-res"></div>`;
+  if (ultimaTransc) mostrarTransc(ultimaTransc);
+  $("#ft").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = $("#t-arq").files[0], link = $("#t-link").value.trim();
+    if (!f && !link) return alertaForm("mande um link ou escolha um arquivo");
+    const btn = e.submitter; btn.disabled = true; btn.textContent = f ? "Enviando o arquivo…" : "Enviando…";
+    try {
+      const resp = f ? await fetch("/api/transcrever", { method: "POST", headers: { "X-Nome": encodeURIComponent(f.name), "content-type": "application/octet-stream" }, body: f })
+        : await fetch("/api/transcrever", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ link }) });
+      const j = await resp.json(); if (!resp.ok) throw new Error(j.erro);
+      btn.textContent = "Transcrevendo…"; acompanharTransc(j.id);
+    } catch (err) { btn.disabled = false; btn.textContent = "Transcrever"; alertaForm(err.message); }
+  };
+}
+async function acompanharTransc(id) {
+  while (true) {
+    let t; try { t = await (await fetch(`/api/transcricao?id=${id}`)).json(); } catch { await new Promise((r) => setTimeout(r, 3000)); continue; }
+    if (aba !== "transcritor") { if (t.status !== "andando") { ultimaTransc = t; return; } await new Promise((r) => setTimeout(r, 3000)); continue; }
+    if (t.status === "pronta") { ultimaTransc = t; return telaTranscritor(); }
+    if (t.status === "erro") { $("#t-res").innerHTML = `<div class="alerta">Não deu: ${esc(t.etapa)}</div>`; const b = $("#ft button"); if (b) { b.disabled = false; b.textContent = "Transcrever"; } return; }
+    $("#t-res").innerHTML = `<div class="andamento"><div class="giro"></div><div style="flex:1"><b>${esc(t.etapa)}</b>${t.titulo ? `<div class="mais">${esc(t.titulo)}</div>` : ""}
+      <div style="height:8px;background:var(--line);border-radius:4px;margin-top:8px"><div style="height:8px;width:${t.progresso}%;background:var(--azul);border-radius:4px"></div></div></div><b>${t.progresso}%</b></div>`;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+function mostrarTransc(t) {
+  $("#t-res").innerHTML = `<div class="res" style="margin-top:14px"><div class="bloco"><h2>${esc(t.titulo || "Transcrição")}</h2>
+    <p class="mais">Salva em ${esc(t.arquivo)}</p>
+    <div class="acoes"><button class="b on" id="t-redator">Escrever matéria com esta transcrição</button> ${cp(t.texto, "Copiar transcrição")}</div>
+    <pre style="white-space:pre-wrap;font:14px/1.6 Inter;max-height:60vh;overflow:auto;background:var(--bg);padding:12px;border-radius:8px">${esc(t.texto)}</pre></div></div>`;
+  $("#t-res").querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  $("#t-redator").onclick = () => {
+    rascunho = { formato: "transcricao", fonte_texto: [t.titulo || "", t.link ? "Link: " + t.link : "", "", "TRANSCRIÇÃO (com o minuto de cada fala):", t.texto].join(String.fromCharCode(10)), titulo: t.titulo };
+    aba = "redator"; mostrar();
+  };
+}
+
+// ---------- Redes ----------
+let redesDe = null; // {pedido_id, titulo} vindo de uma matéria pronta
+const LOCAL = location.protocol.startsWith("http") && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+
+async function telaRedes() {
+  let prontas = [];
+  try { prontas = (await red("lista")).filter((p) => p.tipo === "redator" && p.status === "pronta"); } catch {}
+  $("#main").innerHTML = `<form class="form" id="fx">
+    <label>Matéria do Histórico<select id="x-ped"><option value="">(nenhuma, vou usar o link ou o texto)</option>${prontas.map((p) => `<option value="${p.id}" ${redesDe?.pedido_id == p.id ? "selected" : ""}>${esc(p.titulos?.[0]?.titulo || "pedido " + p.id)}</option>`).join("")}</select></label>
+    <label>Qual título usar<select id="x-tit"><option value="0">1º (factual)</option><option value="1">2º (impacto no morador)</option><option value="2">3º (gatilho)</option></select></label>
+    <label>Ou o link da matéria já publicada no blog<input id="x-url" type="url" placeholder="https://blogdojf.com.br/..."></label>
+    <label>Ou cole o texto<textarea id="x-texto"></textarea></label>
+    <label>Link da matéria no blog (vai nas legendas e no boletim)<input id="x-link" type="url" placeholder="https://blogdojf.com.br/..."></label>
+    <button class="b on" style="min-height:48px;font-weight:600">Gerar pacote das redes</button>
+    <p class="mais">Instagram (legenda, carrossel e Reels), TikTok e Shorts com roteiro cronometrado, Facebook, X, WhatsApp e newsletter, com o melhor horário de cada um. Depois você gera as artes nos templates.</p></form>`;
+  $("#fx").onsubmit = async (e) => {
+    e.preventDefault(); const btn = e.submitter; btn.disabled = true; btn.textContent = "Enviando…";
+    try {
+      const { id } = await red("redes", {}, { pedido_id: $("#x-ped").value || null, titulo_idx: $("#x-tit").value, fonte_url: $("#x-url").value.trim(), texto: $("#x-texto").value, link_blog: $("#x-link").value.trim() || $("#x-url").value.trim() });
+      redesDe = null; acompanhar(id);
+    } catch (err) { btn.disabled = false; btn.textContent = "Gerar pacote das redes"; alertaForm(err.message); }
+  };
+}
+
+const roteiroHtml = (rt) => `<table class="stack"><thead><tr><th>Tempo</th><th>Fala</th><th>Na tela</th></tr></thead><tbody>${(rt || []).map((b) => `<tr><td class="n">${esc(b.tempo)}</td><td>${esc(b.fala)}</td><td>${esc(b.tela)}</td></tr>`).join("")}</tbody></table>`;
+const roteiroTexto = (rt) => (rt || []).map((b) => `[${b.tempo}] ${b.fala}\n   (tela: ${b.tela})`).join("\n");
+const hashtags = (h) => (h || []).map((x) => (x.startsWith("#") ? x : "#" + x)).join(" ");
+
+function mostrarRedes(p) {
+  const r = p.resultado || {}, c = p.conferencia || {};
+  const ig = r.instagram || {}, tk = r.tiktok || {}, fb = r.facebook || {}, x = r.x || {}, wa = r.whatsapp || {};
+  const igLeg = `${ig.legenda || ""}\n\n${hashtags(ig.hashtags)}`;
+  const tkLeg = `${tk.legenda || ""}\n\n${hashtags(tk.hashtags)}`;
+  $("#main").innerHTML = `<div class="res">
+    <div class="bloco"><h2>Pacote das redes</h2>${(c.cara_de_ia || []).map((m) => `<div class="alerta">${esc(m)}</div>`).join("") || `<p class="ok">Sem marcas de texto de IA.</p>`}
+      <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div></div>
+    <div class="bloco" id="artes"><h2>Artes nos templates</h2>
+      ${LOCAL ? `<form class="form" id="fa" style="max-width:none">
+        <label>Chapéu (editoria)<input id="a-chapeu" value="${esc(r.card?.chapeu)}"></label>
+        <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
+        <label>Foto: link da imagem<input id="a-foto" type="url" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
+        <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
+        <label>Ou arquivo do computador<input id="a-arq" type="file" accept="image/*"></label>
+        <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (faixa vermelha)</span></label>
+        <label>Parte da foto nas artes verticais<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
+        <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div>`
+        : `<p class="mais">As artes são feitas no seu computador: abra o painel pelo atalho "Redação JF".</p>`}</div>
+    <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
+      <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
+      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
+      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Carrossel</h3>${(ig.carrossel || []).map((t) => `<div class="campo"><span>Tela ${t.tela}</span><span>${esc(t.texto)}</span>${cp(t.texto)}</div>`).join("")}</div>
+    <div class="bloco"><h2>TikTok <small class="mais">${esc(tk.duracao)} · ${esc(tk.horario)}</small></h2>${roteiroHtml(tk.roteiro)}
+      <div class="acoes">${cp(roteiroTexto(tk.roteiro), "Copiar roteiro")}</div>
+      <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(tkLeg)}</span>${cp(tkLeg)}</div></div>
+    <div class="bloco"><h2>YouTube Shorts <small class="mais">${esc(r.shorts?.horario)}</small></h2><p class="mais">Mesmo roteiro do TikTok.</p>
+      <div class="campo"><span>Título</span><span>${esc(r.shorts?.titulo)}</span>${cp(r.shorts?.titulo || "")}</div>
+      <div class="campo"><span>Descrição</span><span>${esc(r.shorts?.descricao)}</span>${cp(r.shorts?.descricao || "")}</div></div>
+    <div class="bloco"><h2>Facebook <small class="mais">${esc(fb.horario)}</small></h2>
+      <div class="campo"><span>Texto</span><span style="white-space:pre-line">${esc(fb.texto)}</span>${cp(fb.texto || "")}</div>
+      <div class="campo"><span>Grupos</span><span>${esc((fb.grupos_sugeridos || []).join(" · "))}</span><span></span></div></div>
+    <div class="bloco"><h2>X <small class="mais">${esc(x.horario)}</small></h2>
+      <div class="campo"><span>Post</span><span>${esc(x.post)}</span>${cp(x.post || "")}</div>
+      ${(x.fio || []).length ? `<div class="campo"><span>Fio</span><span style="white-space:pre-line">${esc(x.fio.join("\n\n"))}</span>${cp(x.fio.join("\n\n"))}</div>` : ""}</div>
+    <div class="bloco"><h2>WhatsApp e newsletter</h2>
+      <div class="campo"><span>Para o boletim</span><span style="white-space:pre-line">${esc(wa.boletim)}</span>${cp(wa.boletim || "")}</div>
+      <div class="campo"><span>Notícia avulsa</span><span style="white-space:pre-line">${esc(wa.avulsa)}</span>${cp(wa.avulsa || "")}</div>
+      <div class="campo"><span>Newsletter</span><span>${esc(r.newsletter)}</span>${cp(r.newsletter || "")}</div></div>
+  </div>`;
+  document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  if (!LOCAL) return;
+  let arq = null;
+  $("#a-buscar").onclick = () => buscarFotosUI($("#a-fotos"), { texto: `${r.card?.titulo || ""}
+${ig.legenda || ""}` }, (f) => {
+    $("#a-foto").value = f.url; arq = null; $("#a-arq").value = ""; creditoFoto = f.credito;
+    $("#a-cred").innerHTML = `Crédito para a legenda: <b>${esc(f.credito)}</b> ${cp(f.credito, "Copiar crédito")}`;
+    $("#a-cred").querySelector("[data-cp]").onclick = async (e) => { try { await navigator.clipboard.writeText(f.credito); e.target.textContent = "Copiado"; } catch {} };
+  });
+  $("#a-arq").onchange = (e) => { const f = e.target.files[0]; arq = null; if (!f) return; const rd = new FileReader(); rd.onload = () => { arq = rd.result; }; rd.readAsDataURL(f); };
+  $("#fa").onsubmit = async (e) => {
+    e.preventDefault(); const btn = e.submitter; btn.disabled = true; btn.textContent = "Gerando…";
+    try {
+      const resp = await fetch("/api/artes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+        titulo: $("#a-titulo").value, chapeu: $("#a-chapeu").value, plantao: $("#a-plantao").checked, foto: arq || $("#a-foto").value.trim(), foco: $("#a-foco").value }) });
+      const j = await resp.json();
+      if (!resp.ok) throw new Error(j.erro);
+      $("#a-res").innerHTML = `<p class="mais">Salvas em ${esc(j.pasta)}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${j.artes.map((a) =>
+        `<a href="${esc(a.url)}" download="${esc(a.formato)}.png" style="text-decoration:none;color:inherit"><img src="${esc(a.url)}?t=${Date.now()}" alt="arte ${esc(a.formato)}" style="width:100%;border-radius:6px;border:1px solid var(--line)"><div class="mais">${esc(a.formato)} · baixar</div></a>`).join("")}</div>`;
+    } catch (err) { $("#a-res").innerHTML = `<div class="alerta">Não deu: ${esc(err.message)}</div>`; }
+    btn.disabled = false; btn.textContent = "Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)";
+  };
+}
+
+function mostrar() {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba);
+  if (aba === "redator") return telaRedator();
+  if (aba === "editor") return telaEditor();
+  if (aba === "redes") return telaRedes();
+  if (aba === "transcritor") return telaTranscritor();
+  if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
+  if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
+  if (aba === "historico") return telaHistorico().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o histórico (${esc(e.message)}).</div>`; });
+  for (const id of ["#f-horas", "#f-nota", "#f-tema", "#f-busca", "#f-novos", "#f-guard", "#f-ordem"]) $(id).hidden = aba !== "novidades";
+  return (aba === "novidades" ? carregarNovidades : aba === "agentes" ? carregarAgentes : carregarFontes)().catch((e) => {
+    if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda (${esc(e.message)}). Confira a internet e tente de novo.</div>`;
+  });
+}
+
+async function iniciar() {
+  if (!chave) return pedirChave();
+  try {
+    agentes = await api("agentes");
+    $("#f-agente").innerHTML = `<option value="">todos os agentes</option>` + agentes.map((a) => `<option value="${a.id}">${esc(a.nome)}</option>`).join("");
+    $("#f-tema").innerHTML = `<option value="">todos os temas</option>` + TEMAS.map((t) => `<option value="${t}">${NOME_TEMA[t]}</option>`).join("");
+    carregarSaude();
+    const h = decodeURIComponent(location.hash || "");
+    if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
+    mostrar();
+  } catch (e) { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda.</div>`; }
+}
+
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { aba = b.dataset.aba; mostrar(); });
+for (const id of ["#f-horas", "#f-nota", "#f-agente", "#f-tema", "#f-ordem"]) $(id).onchange = mostrar;
+let t; $("#f-busca").oninput = () => { clearTimeout(t); t = setTimeout(mostrar, 350); };
+$("#f-novos").onclick = (e) => { est.novos = !est.novos; e.target.classList.toggle("on", est.novos); e.target.setAttribute("aria-pressed", est.novos); mostrar(); };
+$("#f-guard").onclick = (e) => { est.guard = !est.guard; e.target.classList.toggle("on", est.guard); e.target.setAttribute("aria-pressed", est.guard); mostrar(); };
+$("#main").addEventListener("click", async (e) => {
+  const ag = e.target.closest("[data-ag]");
+  if (ag) { e.preventDefault(); $("#f-agente").value = ag.dataset.ag; aba = "novidades"; return mostrar(); }
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const card = b.closest(".it"); const it = itens.find((i) => i.id == card.dataset.id); if (!it) return;
+  if (b.dataset.a === "escrever") { rascunho = { fonte_url: it.url, ronda_item_id: it.id, titulo: it.titulo }; aba = "redator"; return mostrar(); }
+  if (b.dataset.a === "copiar") { try { await navigator.clipboard.writeText(it.url); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } return; }
+  if (b.dataset.a === "visto") { it.visto = !it.visto; await api("marcar", {}, { ids: [it.id], visto: it.visto }); card.classList.toggle("visto", it.visto); b.textContent = it.visto ? "Marcar como nova" : "Já vi"; }
+  if (b.dataset.a === "guardar") { it.guardado = !it.guardado; await api("marcar", {}, { ids: [it.id], guardado: it.guardado }); b.textContent = it.guardado ? "Tirar dos guardados" : "Guardar pauta"; }
+});
+setInterval(() => { if (aba === "novidades" && !document.hidden) { carregarSaude(); mostrar(); } }, 120000);
+iniciar();
+}
+</script>
+</body>
+</html>
