@@ -87,6 +87,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
   <div class="topo"><h1>REDAÇÃO <b>JF</b></h1><span class="saude" id="saude">carregando…</span></div>
   <nav role="tablist">
     <button role="tab" data-aba="novidades" aria-selected="true">Novidades</button>
+    <button role="tab" data-aba="boletim" aria-selected="false">Boletim</button>
     <button role="tab" data-aba="rankings" aria-selected="false">Rankings</button>
     <button role="tab" data-aba="agentes" aria-selected="false">Agentes</button>
     <button role="tab" data-aba="fontes" aria-selected="false">Fontes</button>
@@ -330,7 +331,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -347,7 +348,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -406,6 +407,65 @@ function ligarFotos(corpoInicial, aoEscolher) {
   };
   $("#ff").onsubmit = (e) => { e.preventDefault(); const q = $("#ff-q").value.trim(); buscarFotosUI($("#ff-res"), q ? { consulta: q } : corpoInicial, ok); };
   if (corpoInicial) buscarFotosUI($("#ff-res"), corpoInicial, ok);
+}
+
+// ---------- Boletim (7h, 13h, 18h) ----------
+const API_BOL = API.replace("ronda-api", "boletim");
+let bol = null;
+async function bolApi(acao, params = {}, corpo) {
+  const q = new URLSearchParams({ acao, chave, ...params });
+  const r = await fetch(`${API_BOL}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.status);
+  return j;
+}
+async function telaBoletim() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo o boletim…</div></div>`;
+  const [lista, ultimo] = await Promise.all([bolApi("lista"), bolApi("ultimo")]);
+  bol = ultimo;
+  desenharBoletim(lista);
+}
+function desenharBoletim(lista) {
+  const gerar = `<div class="acoes" style="margin-bottom:10px">${["7h", "13h", "18h"].map((e) => `<button class="b" data-gerar="${e}" type="button">Montar o das ${e} agora</button>`).join("")}</div>`;
+  if (!bol) { $("#main").innerHTML = gerar + `<div class="vazio">Nenhum boletim ainda. Ele sai sozinho às 6h30, 12h30 e 17h30, ou monte agora.</div>`; ligarGerar(); return; }
+  if (bol.status === "montando") { $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Montando o boletim das ${esc(bol.edicao)}… (leva até 1 minuto)</div></div>`; setTimeout(() => telaBoletim(), 6000); return; }
+  if (bol.status === "erro") { $("#main").innerHTML = gerar + `<div class="alerta">O boletim das ${esc(bol.edicao)} deu erro: ${esc(bol.erro)}</div>`; ligarGerar(); return; }
+  const d = bol.dados, ms = d.manchetes, semBlog = ms.filter((m) => !m.no_blog).length;
+  $("#main").innerHTML = gerar + `<div class="res">
+    <div class="bloco"><h2><span>Boletim das ${esc(bol.edicao)} · ${esc(bol.data.split("-").reverse().join("/"))}</span></h2>
+      <div class="mais">${esc(d.observacao || "")}</div>
+      ${semBlog ? `<div class="alerta">${semBlog} de ${ms.length} manchetes ainda sem matéria no blog. Publique (botão "Escrever") e depois toque em "Atualizar links do blog".</div>` : `<p class="ok">Todas as manchetes com link do blog.</p>`}
+      <div class="acoes"><button class="b on" id="b-copiar" type="button">Copiar boletim</button><button class="b" id="b-links" type="button">Atualizar links do blog</button></div>
+      <select id="b-outros" aria-label="Outros boletins" style="margin-top:8px">${lista.map((x) => `<option value="${x.id}" ${x.id === bol.id ? "selected" : ""}>${esc(x.data.split("-").reverse().join("/"))} · ${esc(x.edicao)} · ${esc(x.status)}</option>`).join("")}</select></div>
+    <div class="bloco"><h2>Serviço</h2>
+      <label class="form" style="max-width:none">Tempo<input id="b-tempo" value="${esc(d.tempo || "")}" placeholder="(vazio = não aparece)"></label>
+      <label class="form" style="max-width:none;margin-top:8px">Trânsito<input id="b-transito" value="${esc(d.transito || "")}" placeholder="(vazio = não aparece)"></label>
+      <label class="form" style="max-width:none;margin-top:8px">Oferecimento (patrocinador)<input id="b-ofer" value="${esc(d.oferecimento || "")}" placeholder="MARCA - frase do anunciante (vazio = sem)"></label></div>
+    <div class="bloco"><h2>Manchetes</h2>${ms.map((m, i) => `<div class="tit-op">
+        <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px"><input data-ch="${i}" value="${esc(m.chapeu || "")}" placeholder="chapéu"><input data-ti="${i}" value="${esc(m.titulo)}"></div>
+        <div class="mais" style="margin-top:4px">${m.no_blog ? `✓ <a href="${esc(m.link)}" target="_blank" rel="noopener">link do blog</a>` : `sem matéria no blog · <a href="#" data-esc="${i}">escrever</a>`} · <a href="${esc(m.link_fonte)}" target="_blank" rel="noopener">fonte</a> · nota ${m.nota ?? "–"}${m.local ? " · " + esc(m.local) : ""}</div>
+        <div class="acoes"><button class="cp" data-sobe="${i}" type="button">subir</button><button class="cp" data-desce="${i}" type="button">descer</button><button class="cp" data-tira="${i}" type="button">tirar</button></div></div>`).join("")}</div>
+    <div class="bloco"><h2>Outras notícias para trocar</h2>${(d.sugestoes || []).map((s, i) => `<div class="campo"><span>nota ${s.nota}${s.local ? " · " + esc(s.local) : ""}</span><span><a href="${esc(s.link_fonte)}" target="_blank" rel="noopener">${esc(s.titulo)}</a></span><button class="cp" data-poe="${i}" type="button">incluir</button></div>`).join("") || `<p class="mais">Sem outras.</p>`}</div>
+    <div class="bloco"><h2>Como vai ficar</h2><pre id="b-texto" style="white-space:pre-wrap;font:14px/1.55 Inter;margin:0">${esc(bol.texto)}</pre></div></div>`;
+  ligarGerar();
+  const ler = () => { ms.forEach((m, i) => { m.chapeu = $(`[data-ch="${i}"]`).value; m.titulo = $(`[data-ti="${i}"]`).value; }); d.tempo = $("#b-tempo").value; d.transito = $("#b-transito").value; d.oferecimento = $("#b-ofer").value; };
+  const salvar = async () => { ler(); bol = await bolApi("salvar", {}, { id: bol.id, dados: d }); desenharBoletim(lista); };
+  let t; document.querySelectorAll("#main input").forEach((el) => el.oninput = () => { clearTimeout(t); t = setTimeout(salvar, 1200); });
+  document.querySelectorAll("[data-sobe]").forEach((b) => b.onclick = () => { ler(); const i = +b.dataset.sobe; if (i > 0) [ms[i - 1], ms[i]] = [ms[i], ms[i - 1]]; salvar(); });
+  document.querySelectorAll("[data-desce]").forEach((b) => b.onclick = () => { ler(); const i = +b.dataset.desce; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; salvar(); });
+  document.querySelectorAll("[data-tira]").forEach((b) => b.onclick = () => { ler(); const [m] = ms.splice(+b.dataset.tira, 1); d.sugestoes = [{ ronda_item_id: m.ronda_item_id, titulo: m.titulo_fonte || m.titulo, link_fonte: m.link_fonte, nota: m.nota, local: m.local }, ...(d.sugestoes || [])]; salvar(); });
+  document.querySelectorAll("[data-poe]").forEach((b) => b.onclick = () => { ler(); const [s] = d.sugestoes.splice(+b.dataset.poe, 1); ms.push({ ronda_item_id: s.ronda_item_id, chapeu: "", titulo: s.titulo, titulo_fonte: s.titulo, link: "[link do blog]", link_fonte: s.link_fonte, no_blog: false, nota: s.nota, local: s.local }); salvar(); });
+  document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const m = ms[+a.dataset.esc]; rascunho = { fonte_url: m.link_fonte, ronda_item_id: m.ronda_item_id, titulo: m.titulo }; aba = "redator"; mostrar(); });
+  $("#b-links").onclick = async () => { bol = await bolApi("links", {}, { id: bol.id }); desenharBoletim(lista); };
+  $("#b-copiar").onclick = async (e) => { try { await navigator.clipboard.writeText(bol.texto); e.target.textContent = "Copiado! Cole na comunidade"; } catch { e.target.textContent = "Não copiou: selecione o texto abaixo"; } };
+  $("#b-outros").onchange = async (e) => { const r = await fetch(`${API_BOL}?${new URLSearchParams({ acao: "ver", id: e.target.value, chave })}`); const j = await r.json(); if (j && j.id) { bol = j; desenharBoletim(lista); } };
+}
+function ligarGerar() {
+  document.querySelectorAll("[data-gerar]").forEach((b) => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Montando… (até 1 min)";
+    try { bol = await bolApi("gerar", { edicao: b.dataset.gerar }); desenharBoletim(await bolApi("lista")); }
+    catch (e) { alertaForm(e.message); b.disabled = false; }
+  });
 }
 
 // ---------- Rankings ----------
@@ -752,11 +812,12 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba);
   if (aba === "redator") return telaRedator();
   if (aba === "editor") return telaEditor();
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
+  if (aba === "boletim") return telaBoletim().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o boletim (${esc(e.message)}).</div>`; });
   if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
   if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
   if (aba === "historico") return telaHistorico().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o histórico (${esc(e.message)}).</div>`; });
@@ -774,6 +835,7 @@ async function iniciar() {
     $("#f-tema").innerHTML = `<option value="">todos os temas</option>` + TEMAS.map((t) => `<option value="${t}">${NOME_TEMA[t]}</option>`).join("");
     carregarSaude();
     const h = decodeURIComponent(location.hash || "");
+    if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
     mostrar();
   } catch (e) { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda.</div>`; }
