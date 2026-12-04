@@ -456,12 +456,12 @@ async function telaPrimeiro() {
 // ---------- Transcritor ----------
 let ultimaTransc = null;
 function telaTranscritor() {
-  if (!LOCAL) { $("#main").innerHTML = `<div class="vazio">O Transcritor roda no seu computador: abra o painel pelo atalho "Redação JF".</div>`; return; }
   $("#main").innerHTML = `<form class="form" id="ft">
     <label>Link público (YouTube, Instagram, X, Facebook)<input id="t-link" type="url" placeholder="https://..."></label>
-    <label>Ou o arquivo (mp3, m4a, wav, mp4, mov, webm...)<input id="t-arq" type="file" accept="audio/*,video/*"></label>
+    <label>Ou o arquivo (mp3, m4a, wav, mp4, mov, webm...)${LOCAL ? "" : " · até 50 MB"}<input id="t-arq" type="file" accept="audio/*,video/*"></label>
     <button class="b on" style="min-height:48px;font-weight:600">Transcrever</button>
-    <p class="mais">Roda no seu computador, de graça, sem mandar o áudio para fora. Leva mais ou menos metade do tempo do vídeo. A transcrição fica salva em "Transcrições Blog do JF" na Área de Trabalho.</p></form>
+    <p class="mais">${LOCAL ? "Roda no seu computador, de graça, sem mandar o áudio para fora. Leva mais ou menos metade do tempo do vídeo. A transcrição fica salva em \"Transcrições Blog do JF\" na Área de Trabalho."
+      : "Roda na nuvem (ElevenLabs), sem precisar do computador. Separa quem fala. YouTube e TikTok funcionam por link; Instagram e X às vezes não: aí salve o vídeo no celular e mande como arquivo. O áudio é apagado depois."}</p></form>
     <div id="t-res"></div>`;
   if (ultimaTransc) mostrarTransc(ultimaTransc);
   $("#ft").onsubmit = async (e) => {
@@ -469,6 +469,27 @@ function telaTranscritor() {
     const f = $("#t-arq").files[0], link = $("#t-link").value.trim();
     if (!f && !link) return alertaForm("mande um link ou escolha um arquivo");
     const btn = e.submitter; btn.disabled = true; btn.textContent = f ? "Enviando o arquivo…" : "Enviando…";
+    if (!LOCAL) {
+      try {
+        let corpo = { link, titulo: f ? f.name.replace(/\.[^.]+$/, "") : "" };
+        if (f) {
+          if (f.size > 50e6) throw new Error("o arquivo passa de 50 MB: corte o vídeo ou mande o link");
+          const env = await red("envio", { nome: f.name });
+          const up = await fetch(env.url, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream" }, body: f });
+          if (!up.ok) throw new Error("não consegui enviar o arquivo");
+          corpo = { caminho: env.caminho, titulo: corpo.titulo };
+        }
+        btn.textContent = "Transcrevendo…";
+        const { id } = await red("transcrever", {}, corpo);
+        while (true) {
+          await new Promise((r) => setTimeout(r, 3000));
+          const p = await red("pedido", { id });
+          if (p.status === "erro") throw new Error(p.erro);
+          if (p.status === "pronta") { const r = p.resultado; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; return telaTranscritor(); }
+          $("#t-res").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "transcrevendo")}</b></div></div>`;
+        }
+      } catch (err) { btn.disabled = false; btn.textContent = "Transcrever"; alertaForm(err.message); return; }
+    }
     try {
       const resp = f ? await fetch("/api/transcrever", { method: "POST", headers: { "X-Nome": encodeURIComponent(f.name), "content-type": "application/octet-stream" }, body: f })
         : await fetch("/api/transcrever", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ link }) });
@@ -490,7 +511,7 @@ async function acompanharTransc(id) {
 }
 function mostrarTransc(t) {
   $("#t-res").innerHTML = `<div class="res" style="margin-top:14px"><div class="bloco"><h2>${esc(t.titulo || "Transcrição")}</h2>
-    <p class="mais">Salva em ${esc(t.arquivo)}</p>
+    <p class="mais">${LOCAL ? "Salva em " : ""}${esc(t.arquivo)}</p>
     <div class="acoes"><button class="b on" id="t-redator">Escrever matéria com esta transcrição</button> ${cp(t.texto, "Copiar transcrição")}</div>
     <pre style="white-space:pre-wrap;font:14px/1.6 Inter;max-height:60vh;overflow:auto;background:var(--bg);padding:12px;border-radius:8px">${esc(t.texto)}</pre></div></div>`;
   $("#t-res").querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
