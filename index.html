@@ -319,7 +319,7 @@ function telaEditor() {
 async function telaHistorico() {
   const l = await red("lista");
   $("#main").innerHTML = l.length ? `<table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>Título</th><th>Situação</th></tr></thead><tbody>${l.map((p) =>
-    `<tr><td>${hora(p.criado_em)}</td><td>${p.tipo === "redes" ? "redes" : p.tipo === "editor" ? "editor" : esc((FORMATOS.find((f) => f[0] === p.formato) || [, p.formato])[1])}</td><td><a href="#" data-ped="${p.id}">${esc(p.titulos?.[0]?.titulo || p.fonte_lida?.titulo || (p.tipo === "redes" ? "pacote das redes" : "(sem título ainda)"))}</a></td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table>`
+    `<tr><td>${hora(p.criado_em)}</td><td>${p.tipo === "transcricao" ? "transcrição" : p.tipo === "redes" ? "redes" : p.tipo === "editor" ? "editor" : esc((FORMATOS.find((f) => f[0] === p.formato) || [, p.formato])[1])}</td><td><a href="#" data-ped="${p.id}">${esc(p.titulos?.[0]?.titulo || p.fonte_lida?.titulo || (p.tipo === "redes" ? "pacote das redes" : p.tipo === "transcricao" ? "transcrição" : "(sem título ainda)"))}</a></td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table>`
     : `<div class="vazio">Nenhuma matéria ainda. Use o Redator ou o botão "Escrever matéria" da Ronda.</div>`;
   document.querySelectorAll("[data-ped]").forEach((a) => a.onclick = (e) => { e.preventDefault(); acompanhar(Number(a.dataset.ped)); });
 }
@@ -349,6 +349,7 @@ const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${
 function mostrarResultado(p) {
   if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
+  if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
   const seo = r.seo || {};
   const probs = [...(c.copiados || []).map((x) => `trecho copiado: "${x}"`), ...(c.numeros_fora || []).map((x) => `número fora da fonte: ${x}`), ...(c.citacoes_fora || []).map((x) => `citação que não bate: "${x}"`), ...(c.cara_de_ia || [])];
