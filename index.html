@@ -120,7 +120,7 @@ const NOME_TEMA = {poder_publico:"poder público",seguranca:"segurança",servico
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let chave = CHAVE_EMBUTIDA.startsWith("__") ? (localStorage.getItem("rondaChave") || "") : CHAVE_EMBUTIDA;
-let aba = "novidades", agentes = [], itens = [];
+let aba = "novidades", agentes = [], itens = [], tentouChave = false;
 const est = { novos: false, guard: false };
 
 async function api(acao, params = {}, corpo) {
@@ -133,7 +133,14 @@ async function api(acao, params = {}, corpo) {
 function pedirChave() {
   $("#filtros").hidden = true;
   $("#main").innerHTML = `<div class="chave"><b>Chave da Ronda</b><p>Cole a chave da Redação JF (a RONDA_CHAVE, que está no arquivo de segredos no computador). Ela fica guardada só neste aparelho; sem ela, ninguém vê nada.</p><input id="k" type="password" autocomplete="off"><button class="b on" id="kok">Entrar</button></div>`;
-  $("#kok").onclick = () => { chave = $("#k").value.trim(); try { localStorage.setItem("rondaChave", chave); } catch {} $("#filtros").hidden = false; iniciar(); };
+  if (tentouChave) $("#main .chave").insertAdjacentHTML("beforeend", `<p class="alerta">Essa chave não conferiu. Copie só o código que vem depois de "RONDA_CHAVE:" (são cerca de 43 letras e números, sem espaço).</p>`);
+  $("#kok").onclick = () => {
+    // aceita a linha inteira copiada do arquivo ("RONDA_CHAVE: xxxx"), aspas e espaços
+    chave = $("#k").value.replace(/^[\s\S]*RONDA_CHAVE:\s*/i, "").replace(/[\s"'“”]/g, "");
+    tentouChave = true;
+    try { localStorage.setItem("rondaChave", chave); } catch {}
+    $("#filtros").hidden = false; iniciar();
+  };
 }
 
 const hora = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
