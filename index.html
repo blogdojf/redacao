@@ -500,6 +500,138 @@ function mostrarTransc(t) {
   };
 }
 
+// ---------- Artes no celular (desenhadas no aparelho, mesmas medidas do gerador do card-jf) ----------
+const AZUL_ARTE = "rgb(110,166,199)", GRAFITE_ARTE = "rgb(74,90,103)", ALERTA_ARTE = "rgb(200,56,46)";
+const FONTE_ARTE = (t) => `700 ${t}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+const LAYOUTS_ARTE = {
+  feed: { H: 1350, foto: 760, selo: [90, 650, 150], margem: 90, topo: 830, limite: 1230, barra: 1280, logo: ["dir", 60], site: "direita" },
+  story: { H: 1920, foto: 1240, selo: [158, 1120, 170], margem: 155, topo: 1340, limite: 1760, barra: 1795, logo: ["dir", 190], site: "abaixo" },
+  reels: { H: 1920, foto: 1035, selo: [159, 915, 170], margem: 155, topo: 1135, limite: 1555, barra: 1590, logo: ["dir", 250], site: "abaixo" },
+  shorts: { H: 1920, foto: 1120, selo: [159, 1000, 170], margem: 155, topo: 1220, limite: 1640, barra: 1675, logo: ["dir", 355], site: "abaixo" },
+  tiktok: { H: 1920, foto: 1120, selo: [96, 995, 170], margem: 92, topo: 1215, limite: 1640, barra: 1670, logo: ["esq", 290], site: "abaixo" },
+};
+const carregar = (src, cors) => new Promise((ok, erro) => {
+  const im = new Image(); if (cors) im.crossOrigin = "anonymous";
+  im.onload = () => ok(im); im.onerror = () => erro(new Error("não consegui abrir a imagem")); im.src = src;
+});
+let pecas = null;
+async function pecasDaMarca() {
+  if (pecas) return pecas;
+  const [tx, txp, selo, logo] = await Promise.all(["textura", "textura-plantao", "selo", "logo-branco"].map((n) => carregar(`marca/${n}.png`)));
+  await document.fonts.load(FONTE_ARTE(100));
+  return (pecas = { tx, txp, selo, logo });
+}
+function cobrir(ctx, im, x, y, w, h, foco) {
+  // como o ImageOps.fit do Pillow: preenche a área e corta o que sobra, centrado em (foco, 0.4)
+  const esc = Math.max(w / im.width, h / im.height);
+  const sw = w / esc, sh = h / esc;
+  const sx = (im.width - sw) * foco, sy = (im.height - sh) * 0.4;
+  ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+}
+function sombraTopo(ctx, largura, altura) {
+  for (let y = 0; y < altura; y++) { ctx.fillStyle = `rgba(0,0,0,${(150 * (1 - y / altura) ** 1.6) / 255})`; ctx.fillRect(0, y, largura, 1); }
+}
+function faixa(ctx, tex, x, y, w, h) {
+  // textura de papel azul repetida, uma peça normal e a próxima de cabeça para baixo (como no gerador)
+  const tmp = document.createElement("canvas"); tmp.width = 1080; tmp.height = h;
+  const t = tmp.getContext("2d");
+  for (let yy = 0, vira = false; yy < h; yy += tex.height, vira = !vira) {
+    if (vira) { t.save(); t.translate(0, yy + tex.height); t.scale(1, -1); t.drawImage(tex, 0, 0); t.restore(); } else t.drawImage(tex, 0, yy);
+  }
+  ctx.drawImage(tmp, 0, 0, 1080, h, x, y, w, h);
+}
+function palavrasArte(chapeu, titulo, plantao) {
+  const p = [];
+  if (chapeu) for (const w of (chapeu.toUpperCase().replace(/:$/, "") + ":").split(" ").filter(Boolean)) p.push([w, plantao ? "#fff" : GRAFITE_ARTE]);
+  for (const w of titulo.replace(/(R\$|US\$|€) +/g, "$1 ").split(" ").filter(Boolean)) p.push([w, "#fff"]);
+  return p;
+}
+function quebrarArte(ctx, palavras, largura) {
+  const linhas = []; let atual = [];
+  for (const p of palavras) {
+    const teste = [...atual, p];
+    if (ctx.measureText(teste.map((x) => x[0]).join(" ")).width <= largura || !atual.length) atual = teste; else { linhas.push(atual); atual = [p]; }
+  }
+  if (atual.length) linhas.push(atual);
+  return linhas;
+}
+function escreverArte(ctx, palavras, x0, topo, limite, largura, maior, menor) {
+  let tam = maior, linhas;
+  for (; tam >= menor; tam -= 4) { ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (topo + linhas.length * tam <= limite) break; }
+  ctx.textBaseline = "top";
+  let y = topo;
+  for (const l of linhas) {
+    let x = x0;
+    l.forEach(([w, cor], i) => { const txt = w + (i < l.length - 1 ? " " : ""); ctx.fillStyle = cor; ctx.fillText(txt, x, y); x += ctx.measureText(txt).width; });
+    y += tam;
+  }
+}
+const barra = (ctx, x1, y1, x2, y2, r, cor) => { ctx.fillStyle = cor; if (!ctx.roundRect) return ctx.fillRect(x1, y1, x2 - x1, y2 - y1); ctx.beginPath(); ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r); ctx.fill(); };
+
+function desenharVertical(formato, d, pc) {
+  const L = LAYOUTS_ARTE[formato], W = 1080, H = L.H;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = AZUL_ARTE; ctx.fillRect(0, 0, W, H);
+  cobrir(ctx, d.foto, 0, 0, W, L.foto, d.foco);
+  const [lado, ylogo] = L.logo;
+  sombraTopo(ctx, W, ylogo + 230);
+  const lw = 300, lh = Math.round(pc.logo.height * lw / pc.logo.width);
+  ctx.drawImage(pc.logo, lado === "dir" ? W - lw - 100 : 60, ylogo, lw, lh);
+  faixa(ctx, d.plantao ? pc.txp : pc.tx, 0, L.foto, W, H - L.foto);
+  const [sx, sy, st] = L.selo; ctx.drawImage(pc.selo, sx, sy, st, st);
+  escreverArte(ctx, palavrasArte(d.chapeu, d.titulo, d.plantao), L.margem, L.topo, L.limite, W - L.margem - 90, H > 1350 ? 128 : 104, 48);
+  const yb = L.barra, corSite = d.plantao ? "#fff" : GRAFITE_ARTE;
+  if (L.site === "direita") {
+    barra(ctx, L.margem, yb, L.margem + 330, yb + 8, 4, GRAFITE_ARTE); barra(ctx, L.margem + 330, yb, W - L.margem - 250, yb + 8, 4, "#fff");
+    ctx.font = FONTE_ARTE(34); ctx.fillStyle = corSite; ctx.textBaseline = "middle"; ctx.textAlign = "right"; ctx.fillText("blogdojf.com.br", W - L.margem, yb + 4); ctx.textAlign = "left";
+  } else {
+    const fim = W - 120, meio = L.margem + Math.floor((fim - L.margem) / 2);
+    barra(ctx, L.margem - 30, yb, meio, yb + 12, 6, GRAFITE_ARTE); barra(ctx, meio, yb, fim, yb + 12, 6, "#fff");
+    ctx.font = FONTE_ARTE(40); ctx.fillStyle = corSite; ctx.textBaseline = "top"; ctx.fillText("blogdojf.com.br", L.margem, yb + 40);
+  }
+  return cv;
+}
+function desenharX(d, pc) {
+  const WX = 1600, HX = 900, FW = 858;
+  const cv = document.createElement("canvas"); cv.width = WX; cv.height = HX;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = AZUL_ARTE; ctx.fillRect(0, 0, WX, HX);
+  cobrir(ctx, d.foto, 0, 0, FW, HX, d.foco);
+  sombraTopo(ctx, FW, 300);
+  const lw = 250, lh = Math.round(pc.logo.height * lw / pc.logo.width); ctx.drawImage(pc.logo, 50, 45, lw, lh);
+  // a textura é esticada na faixa da direita, como no gerador
+  const tmp = document.createElement("canvas"); tmp.width = 1080; tmp.height = HX; faixa(tmp.getContext("2d"), d.plantao ? pc.txp : pc.tx, 0, 0, 1080, HX);
+  ctx.drawImage(tmp, FW, 0, WX - FW, HX);
+  ctx.drawImage(pc.selo, 800, 90, 120, 120);
+  escreverArte(ctx, palavrasArte(d.chapeu, d.titulo, d.plantao), 930, 250, 690, WX - 930 - 60, 84, 40);
+  ctx.font = FONTE_ARTE(34); ctx.fillStyle = d.plantao ? "#fff" : GRAFITE_ARTE; ctx.textBaseline = "middle"; ctx.textAlign = "right"; ctx.fillText("blogdojf.com.br", WX - 60, 780); ctx.textAlign = "left";
+  barra(ctx, 930, 820, 1150, 828, 4, GRAFITE_ARTE); barra(ctx, 1150, 820, WX - 60, 828, 4, "#fff");
+  return cv;
+}
+async function artesNoCelular(p) {
+  if (!p.titulo.trim()) throw new Error("falta o título da arte");
+  if (!p.foto) throw new Error("escolha uma foto (link, foto livre ou do celular)");
+  const pc = await pecasDaMarca();
+  const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
+    : await carregar(`${API_RED}?acao=imagem&chave=${encodeURIComponent(chave)}&url=${encodeURIComponent(p.foto)}`, true);
+  const d = { ...p, foto, chapeu: (p.chapeu || "").trim() || (p.plantao ? "PLANTÃO JF" : "") };
+  const lista = [...Object.keys(LAYOUTS_ARTE).map((f) => [f, desenharVertical(f, d, pc)]), ["x", desenharX(d, pc)]];
+  const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+  return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
+}
+function mostrarArtesCelular(artes) {
+  const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [new File([artes[0].blob], artes[0].arquivo, { type: "image/png" })] }));
+  $("#a-res").innerHTML = `<p class="mais">${podeCompartilhar ? "Toque em \"Salvar ou postar\" para guardar na galeria ou mandar direto para o Instagram, TikTok ou X." : "Toque e segure a imagem para salvar."}</p>
+    ${podeCompartilhar ? `<button class="b on" id="a-todas" type="button" style="margin-bottom:10px">Salvar ou postar as 6 de uma vez</button>` : ""}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${artes.map((a, i) =>
+      `<div><img src="${a.url}" alt="arte ${esc(a.formato)}" style="width:100%;border-radius:6px;border:1px solid var(--line)">
+      ${podeCompartilhar ? `<button class="cp" data-art="${i}" type="button" style="width:100%;margin-top:4px">${esc(a.formato)} · salvar ou postar</button>` : `<a class="mais" href="${a.url}" download="${esc(a.arquivo)}">${esc(a.formato)} · baixar</a>`}</div>`).join("")}</div>`;
+  const compartilhar = async (lista) => { try { await navigator.share({ files: lista.map((a) => new File([a.blob], a.arquivo, { type: "image/png" })) }); } catch {} };
+  document.querySelectorAll("[data-art]").forEach((b) => b.onclick = () => compartilhar([artes[Number(b.dataset.art)]]));
+  const todas = $("#a-todas"); if (todas) todas.onclick = () => compartilhar(artes);
+}
+
 // ---------- Redes ----------
 let redesDe = null; // {pedido_id, titulo} vindo de uma matéria pronta
 const LOCAL = location.protocol.startsWith("http") && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
@@ -537,16 +669,15 @@ function mostrarRedes(p) {
     <div class="bloco"><h2>Pacote das redes</h2>${(c.cara_de_ia || []).map((m) => `<div class="alerta">${esc(m)}</div>`).join("") || `<p class="ok">Sem marcas de texto de IA.</p>`}
       <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div></div>
     <div class="bloco" id="artes"><h2>Artes nos templates</h2>
-      ${LOCAL ? `<form class="form" id="fa" style="max-width:none">
+      <form class="form" id="fa" style="max-width:none">
         <label>Chapéu (editoria)<input id="a-chapeu" value="${esc(r.card?.chapeu)}"></label>
         <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
         <label>Foto: link da imagem<input id="a-foto" type="url" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
         <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
-        <label>Ou arquivo do computador<input id="a-arq" type="file" accept="image/*"></label>
+        <label>Ou uma foto do ${LOCAL ? "computador" : "celular"}<input id="a-arq" type="file" accept="image/*"></label>
         <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (faixa vermelha)</span></label>
         <label>Parte da foto nas artes verticais<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
-        <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div>`
-        : `<p class="mais">As artes são feitas no seu computador: abra o painel pelo atalho "Redação JF".</p>`}</div>
+        <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div></div>
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
       <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
@@ -569,7 +700,6 @@ function mostrarRedes(p) {
       <div class="campo"><span>Newsletter</span><span>${esc(r.newsletter)}</span>${cp(r.newsletter || "")}</div></div>
   </div>`;
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
-  if (!LOCAL) return;
   let arq = null;
   $("#a-buscar").onclick = () => buscarFotosUI($("#a-fotos"), { texto: `${r.card?.titulo || ""}
 ${ig.legenda || ""}` }, (f) => {
@@ -581,6 +711,12 @@ ${ig.legenda || ""}` }, (f) => {
   $("#fa").onsubmit = async (e) => {
     e.preventDefault(); const btn = e.submitter; btn.disabled = true; btn.textContent = "Gerando…";
     try {
+      if (!LOCAL) {
+        const artes = await artesNoCelular({ titulo: $("#a-titulo").value, chapeu: $("#a-chapeu").value, plantao: $("#a-plantao").checked, foto: arq || $("#a-foto").value.trim(), foco: Number($("#a-foco").value) });
+        mostrarArtesCelular(artes);
+        btn.disabled = false; btn.textContent = "Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)";
+        return;
+      }
       const resp = await fetch("/api/artes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         titulo: $("#a-titulo").value, chapeu: $("#a-chapeu").value, plantao: $("#a-plantao").checked, foto: arq || $("#a-foto").value.trim(), foco: $("#a-foco").value }) });
       const j = await resp.json();
