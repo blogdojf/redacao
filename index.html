@@ -70,6 +70,12 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 @media(max-width:600px){.campo{grid-template-columns:1fr auto}.campo span:first-child{grid-column:1/-1}}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.foto{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);cursor:pointer;text-align:left;padding:0;color:var(--ink);font:12px/1.35 Inter}.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.foto span{display:block;padding:6px 8px}.foto[aria-pressed=true]{box-shadow:0 0 0 3px var(--azul)}
 .rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.rk .bloco h2{font-size:20px;display:flex;justify-content:space-between;gap:8px}.rk ol{margin:0;padding-left:22px}.rk li{margin:0 0 8px}.rk li a{color:inherit;font-weight:500}.rk .nt{display:inline-block;min-width:22px;text-align:center;border-radius:4px;font:700 13px "Barlow Condensed";padding:1px 4px;margin-right:4px;background:var(--line)}.rk .nt.f{background:var(--azul);color:#fff}.rk .nt.p{background:var(--alerta);color:#fff}
+#mais-filtros{display:contents}#mais-filtros>summary{display:none}#mais-filtros .mf{display:contents}
+@media(max-width:600px){.filtros{position:static;gap:6px}.filtros select{flex:1 1 30%;font-size:14px;padding:0 6px}
+  #mais-filtros{display:block;width:100%}#mais-filtros>summary{display:block;cursor:pointer;color:var(--mut);font-size:14px;padding:4px 0}
+  #mais-filtros .mf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .trends{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.trends span{flex:none}.trends b{flex:none}
+  main{padding-top:8px}.it{padding:10px}.tit{font-size:16px}}
 .chave{max-width:420px;margin:60px auto;background:var(--card);padding:24px;border-radius:12px;border:1px solid var(--line)}
 .chave input{width:100%;margin:10px 0}
 :focus-visible{outline:3px solid var(--azul);outline-offset:2px}
@@ -96,11 +102,13 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
   <select id="f-horas" aria-label="Período"><option value="3">últimas 3 h</option><option value="6">últimas 6 h</option><option value="12" selected>últimas 12 h</option><option value="24">últimas 24 h</option><option value="72">3 dias</option></select>
   <select id="f-nota" aria-label="Nota mínima"><option value="0">toda nota</option><option value="5">nota 5+</option><option value="6" selected>nota 6+</option><option value="7">nota 7+</option><option value="9">só fortes (9+)</option></select>
   <select id="f-ordem" aria-label="Ordem"><option value="ranking" selected>Ranking JF</option><option value="nota">só a nota</option><option value="hora">mais recentes</option></select>
+  <details id="mais-filtros"><summary>Mais filtros</summary><div class="mf">
   <select id="f-agente" aria-label="Agente"><option value="">todos os agentes</option></select>
   <select id="f-tema" aria-label="Tema"><option value="">todos os temas</option></select>
   <input type="search" id="f-busca" placeholder="buscar no título">
   <button class="b" id="f-novos" aria-pressed="false">só não vistas</button>
   <button class="b" id="f-guard" aria-pressed="false">guardadas</button>
+  </div></details>
 </div>
 <main id="main"></main>
 <script>
