@@ -116,7 +116,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796423025";
+const VERSAO_APP = "1796423408";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -740,7 +740,9 @@ async function artesNoCelular(p) {
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
 }
+let artesGeradas = null;
 function mostrarArtesCelular(artes) {
+  artesGeradas = artes;
   const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [new File([artes[0].blob], artes[0].arquivo, { type: "image/png" })] }));
   $("#a-res").innerHTML = `<p class="mais">${podeCompartilhar ? "Toque em \"Salvar ou postar\" para guardar na galeria ou mandar direto para o Instagram, TikTok ou X." : "Toque e segure a imagem para salvar."}</p>
     ${podeCompartilhar ? `<button class="b on" id="a-todas" type="button" style="margin-bottom:10px">Salvar ou postar as 6 de uma vez</button>` : ""}
@@ -787,7 +789,8 @@ function mostrarRedes(p) {
   const tkLeg = `${tk.legenda || ""}\n\n${hashtags(tk.hashtags)}`;
   $("#main").innerHTML = `<div class="res">
     <div class="bloco"><h2>Pacote das redes</h2>${(c.cara_de_ia || []).map((m) => `<div class="alerta">${esc(m)}</div>`).join("") || `<p class="ok">Sem marcas de texto de IA.</p>`}
-      <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div></div>
+      <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div>
+      ${(r.palavras_chave || []).length ? `<div class="campo"><span>Palavras-chave</span><span>${esc(r.palavras_chave.join(" · "))}</span>${cp(r.palavras_chave.join(", "))}</div>` : ""}</div>
     <div class="bloco" id="artes"><h2>Artes nos templates</h2>
       <form class="form" id="fa" style="max-width:none">
         <label>Chapéu (editoria)<input id="a-chapeu" value="${esc(r.card?.chapeu)}"></label>
@@ -800,19 +803,26 @@ function mostrarRedes(p) {
         <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div></div>
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
-      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
+      <div class="acoes"><button class="b on" type="button" data-postar="feed" data-leg="${esc(igLeg)}">Postar no feed do Instagram</button><button class="b" type="button" data-postar="story" data-leg="">Postar no story</button></div>
+      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>
+      ${ig.reels?.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(ig.reels.gancho.formula)}</b><br>Falado: ${esc(ig.reels.gancho.falado)}<br>Na tela: ${esc(ig.reels.gancho.tela)}</span><span></span></div>` : ""}${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
       <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Carrossel</h3>${(ig.carrossel || []).map((t) => `<div class="campo"><span>Tela ${t.tela}</span><span>${esc(t.texto)}</span>${cp(t.texto)}</div>`).join("")}</div>
-    <div class="bloco"><h2>TikTok <small class="mais">${esc(tk.duracao)} · ${esc(tk.horario)}</small></h2>${roteiroHtml(tk.roteiro)}
+    <div class="bloco"><h2>TikTok <small class="mais">${esc(tk.duracao)} · ${esc(tk.horario)}</small></h2>
+      ${tk.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(tk.gancho.formula)}</b><br>Falado: ${esc(tk.gancho.falado)}<br>Na tela: ${esc(tk.gancho.tela)}</span><span></span></div>` : ""}
+      ${roteiroHtml(tk.roteiro)}
       <div class="acoes">${cp(roteiroTexto(tk.roteiro), "Copiar roteiro")}</div>
-      <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(tkLeg)}</span>${cp(tkLeg)}</div></div>
+      <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(tkLeg)}</span>${cp(tkLeg)}</div>
+      <div class="acoes"><button class="b" type="button" data-postar="tiktok" data-leg="${esc(tkLeg)}">Postar capa no TikTok</button></div></div>
     <div class="bloco"><h2>YouTube Shorts <small class="mais">${esc(r.shorts?.horario)}</small></h2><p class="mais">Mesmo roteiro do TikTok.</p>
       <div class="campo"><span>Título</span><span>${esc(r.shorts?.titulo)}</span>${cp(r.shorts?.titulo || "")}</div>
       <div class="campo"><span>Descrição</span><span>${esc(r.shorts?.descricao)}</span>${cp(r.shorts?.descricao || "")}</div></div>
     <div class="bloco"><h2>Facebook <small class="mais">${esc(fb.horario)}</small></h2>
       <div class="campo"><span>Texto</span><span style="white-space:pre-line">${esc(fb.texto)}</span>${cp(fb.texto || "")}</div>
+      <div class="acoes"><button class="b" type="button" data-postar="feed" data-leg="${esc(fb.texto || "")}">Postar no Facebook</button></div>
       <div class="campo"><span>Grupos</span><span>${esc((fb.grupos_sugeridos || []).join(" · "))}</span><span></span></div></div>
     <div class="bloco"><h2>X <small class="mais">${esc(x.horario)}</small></h2>
       <div class="campo"><span>Post</span><span>${esc(x.post)}</span>${cp(x.post || "")}</div>
+      <div class="acoes"><button class="b on" type="button" data-postar="x" data-leg="${esc(x.post || "")}">Postar no X</button></div>
       ${(x.fio || []).length ? `<div class="campo"><span>Fio</span><span style="white-space:pre-line">${esc(x.fio.join("\n\n"))}</span>${cp(x.fio.join("\n\n"))}</div>` : ""}</div>
     <div class="bloco"><h2>WhatsApp e newsletter</h2>
       <div class="campo"><span>Para o boletim</span><span style="white-space:pre-line">${esc(wa.boletim)}</span>${cp(wa.boletim || "")}</div>
@@ -820,6 +830,16 @@ function mostrarRedes(p) {
       <div class="campo"><span>Newsletter</span><span>${esc(r.newsletter)}</span>${cp(r.newsletter || "")}</div></div>
   </div>`;
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  document.querySelectorAll("[data-postar]").forEach((b) => b.onclick = async () => {
+    const leg = b.dataset.leg || "";
+    if (!artesGeradas) { $("#artes").scrollIntoView({ behavior: "smooth" }); alertaForm("Gere as artes primeiro (em \"Artes nos templates\") e depois toque em Postar."); return; }
+    const a = artesGeradas.find((x) => x.formato === b.dataset.postar) || artesGeradas[0];
+    if (leg) { try { await navigator.clipboard.writeText(leg); } catch {} }
+    try {
+      await navigator.share({ files: [new File([a.blob], a.arquivo, { type: "image/png" })], ...(b.dataset.postar === "x" ? { text: leg } : {}) });
+      b.textContent = leg ? "Legenda copiada: cole no app" : "Pronto";
+    } catch { b.textContent = leg ? "Legenda copiada" : "Cancelado"; }
+  });
   let arq = null;
   $("#a-buscar").onclick = () => buscarFotosUI($("#a-fotos"), { texto: `${r.card?.titulo || ""}
 ${ig.legenda || ""}` }, (f) => {
