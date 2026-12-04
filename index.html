@@ -115,6 +115,13 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
+const VERSAO_APP = "1796421685";
+// No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
+if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
+  fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
+    if (v.versao && v.versao !== VERSAO_APP) { sessionStorage.setItem("atualizou", "1"); await fetch("./", { cache: "reload" }); location.reload(); }
+  }).catch(() => {});
+}
 const CHAVE_EMBUTIDA = "__RONDA_CHAVE__";
 const TEMAS = ["poder_publico","seguranca","servico","transporte","saude","educacao","concursos","agro","esporte","cultura","clima","economia","outros"];
 const NOME_TEMA = {poder_publico:"poder público",seguranca:"segurança",servico:"serviço",transporte:"transporte",saude:"saúde",educacao:"educação",concursos:"concursos",agro:"agro",esporte:"esporte",cultura:"cultura",clima:"clima",economia:"economia",outros:"outros"};
