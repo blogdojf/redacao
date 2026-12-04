@@ -95,6 +95,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
     <button role="tab" data-aba="editor" aria-selected="false">Editor</button>
     <button role="tab" data-aba="redes" aria-selected="false">Redes</button>
     <button role="tab" data-aba="transcritor" aria-selected="false">Transcritor</button>
+    <button role="tab" data-aba="tradutor" aria-selected="false">Tradutor</button>
     <button role="tab" data-aba="primeiro" aria-selected="false">Saiu primeiro?</button>
     <button role="tab" data-aba="historico" aria-selected="false">Histórico</button>
   </nav>
@@ -115,7 +116,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796422130";
+const VERSAO_APP = "1796423025";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -338,7 +339,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -355,7 +356,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -523,6 +524,32 @@ async function telaPrimeiro() {
       ${m.depois.length ? `<h3 style="font:700 17px 'Barlow Condensed';margin:10px 0 4px">Depois do blog</h3><ul>${m.depois.map(linha).join("")}</ul>` : ""}
       ${!m.antes.length && !m.depois.length ? `<p class="mais">Nenhum outro veículo da Ronda deu essa notícia (ainda).</p>` : ""}</div>`).join("")}</div>`
     : `<div class="vazio">Nenhuma matéria do blog nos últimos 7 dias. A Ronda lê o feed do blog a cada 30 minutos.</div>`;
+}
+
+// ---------- Tradutor ----------
+let ultimaTrad = null;
+function telaTradutor() {
+  $("#main").innerHTML = `<form class="form" id="ftr">
+    <label>Link da matéria em inglês, espanhol ou outra língua<input id="tr-link" type="url" placeholder="https://..."></label>
+    <label>Ou cole o texto<textarea id="tr-texto" style="min-height:160px"></textarea></label>
+    <button class="b on" style="min-height:48px;font-weight:600">Traduzir</button>
+    <p class="mais">Tradução fiel, sem resumir nem reescrever, em português de jornal. Para virar matéria do blog, use o botão "Escrever matéria" no resultado.</p></form><div id="tr-res"></div>`;
+  if (ultimaTrad) mostrarTrad(ultimaTrad);
+  $("#ftr").onsubmit = async (e) => {
+    e.preventDefault(); const btn = e.submitter; btn.disabled = true; btn.textContent = "Traduzindo… (até 1 min)";
+    try { ultimaTrad = await red("traduzir", {}, { link: $("#tr-link").value.trim(), texto: $("#tr-texto").value }); mostrarTrad(ultimaTrad); }
+    catch (err) { alertaForm(err.message); }
+    btn.disabled = false; btn.textContent = "Traduzir";
+  };
+}
+function mostrarTrad(t) {
+  $("#tr-res").innerHTML = `<div class="res" style="margin-top:14px"><div class="bloco"><h2>${esc(t.titulo || "Tradução")}</h2>
+    <p class="mais">Do ${esc(t.idioma_original)}${t.veiculo ? " · " + esc(t.veiculo) : ""}</p>
+    <div class="acoes"><button class="b on" id="tr-escrever" type="button">Escrever matéria com esta tradução</button> ${cp((t.titulo ? t.titulo + String.fromCharCode(10, 10) : "") + t.texto, "Copiar tradução")}</div>
+    <div class="texto">${md(t.texto)}</div>
+    ${(t.termos || []).length ? `<h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Termos para conferir</h3>${t.termos.map((x) => `<div class="campo"><span>${esc(x.original)}</span><span>${esc(x.traducao)}${x.nota ? `<br><small>${esc(x.nota)}</small>` : ""}</span><span></span></div>`).join("")}` : ""}</div></div>`;
+  $("#tr-res").querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  $("#tr-escrever").onclick = () => { rascunho = { fonte_url: t.link || "", fonte_texto: [t.titulo, "", "TRADUÇÃO DO ORIGINAL (" + t.idioma_original + (t.veiculo ? ", " + t.veiculo : "") + "):", t.texto].join(String.fromCharCode(10)), titulo: t.titulo }; aba = "redator"; mostrar(); };
 }
 
 // ---------- Transcritor ----------
@@ -765,7 +792,7 @@ function mostrarRedes(p) {
       <form class="form" id="fa" style="max-width:none">
         <label>Chapéu (editoria)<input id="a-chapeu" value="${esc(r.card?.chapeu)}"></label>
         <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
-        <label>Foto: link da imagem<input id="a-foto" type="url" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
+        <label>Foto: link da imagem<input id="a-foto" type="url" value="${esc(p.fonte_lida?.imagem || "")}" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
         <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
         <label>Ou uma foto do ${LOCAL ? "computador" : "celular"}<input id="a-arq" type="file" accept="image/*"></label>
         <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (faixa vermelha)</span></label>
@@ -823,11 +850,12 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba);
   if (aba === "redator") return telaRedator();
   if (aba === "editor") return telaEditor();
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
+  if (aba === "tradutor") return telaTradutor();
   if (aba === "boletim") return telaBoletim().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o boletim (${esc(e.message)}).</div>`; });
   if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
   if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
@@ -847,6 +875,7 @@ async function iniciar() {
     carregarSaude();
     const h = decodeURIComponent(location.hash || "");
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
+    if (h.startsWith("#pedido=")) { const pid = Number(h.slice(8)); history.replaceState(null, "", location.pathname); aba = "redes"; mostrar(); return acompanhar(pid); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
     mostrar();
   } catch (e) { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda.</div>`; }
