@@ -87,6 +87,8 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
   <div class="topo"><h1>REDAÇÃO <b>JF</b></h1><span class="saude" id="saude">carregando…</span></div>
   <nav role="tablist">
     <button role="tab" data-aba="novidades" aria-selected="true">Novidades</button>
+    <button role="tab" data-aba="buscar" aria-selected="false">Buscar</button>
+    <button role="tab" data-aba="alertas" aria-selected="false">Alertas</button>
     <button role="tab" data-aba="boletim" aria-selected="false">Boletim</button>
     <button role="tab" data-aba="rankings" aria-selected="false">Rankings</button>
     <button role="tab" data-aba="agentes" aria-selected="false">Agentes</button>
@@ -116,7 +118,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796423408";
+const VERSAO_APP = "1796482026";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -339,7 +341,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -356,7 +358,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -509,6 +511,61 @@ async function telaRankings() {
   document.querySelectorAll("#rk-visao button").forEach((b) => b.onclick = () => { rkVisao = b.dataset.v; telaRankings(); });
   $("#rk-horas").onchange = (e) => { rkHoras = e.target.value; telaRankings(); };
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const i = unicos.find((x) => x.id == a.dataset.esc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+}
+
+// ---------- Buscar (assunto livre) ----------
+let ultimaBusca = null;
+function telaBuscar() {
+  $("#main").innerHTML = `<form class="form" id="fb" style="flex-direction:row;flex-wrap:wrap;align-items:end;gap:8px">
+    <label style="flex:1;min-width:220px">Assunto<input id="b-q" type="search" placeholder="ex.: política de São Paulo, Trump, enchente" value="${esc(ultimaBusca?.q || "")}"></label>
+    <button class="b on" style="min-height:44px;font-weight:600">Buscar</button></form>
+    <p class="mais">Junta o que a Ronda já achou nos últimos 7 dias (com nota e ranking) e o que o Google Notícias tem de 3 dias para cá. "Acompanhar" vira um agente da Ronda: o assunto passa a ser lido a cada 30 min e, se for grande, apita no celular.</p>
+    <div id="b-res"></div>`;
+  if (ultimaBusca) mostrarBusca(ultimaBusca);
+  $("#fb").onsubmit = async (e) => {
+    e.preventDefault(); const q = $("#b-q").value.trim(); if (q.length < 2) return;
+    $("#b-res").innerHTML = `<div class="andamento"><div class="giro"></div><div>Buscando "${esc(q)}"…</div></div>`;
+    try { ultimaBusca = await api("buscar", { q }); if (ultimaBusca.erro) throw new Error(ultimaBusca.erro); mostrarBusca(ultimaBusca); }
+    catch (err) { if (err.message !== "chave") $("#b-res").innerHTML = `<div class="alerta">Não deu: ${esc(err.message)}</div>`; }
+  };
+}
+function mostrarBusca(d) {
+  const linhaR = (i) => `<li><b>${i.nota ?? "-"}</b> · ${hora(i.achado_em)} · ${esc(i.ronda_agentes?.nome || dominio(i.url))}<br><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.titulo)}</a>
+    <div class="acoes" style="margin-top:4px"><button class="b" type="button" data-besc="${i.id}">Escrever matéria</button></div></li>`;
+  const linhaG = (g, k) => `<li>${esc(g.veiculo || "")}${g.publicado_em ? " · " + hora(g.publicado_em) : ""}<br><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.titulo)}</a>
+    <div class="acoes" style="margin-top:4px"><button class="b" type="button" data-bgo="${k}">Escrever matéria</button></div></li>`;
+  const google = [...d.google].sort((a, b) => String(b.publicado_em || "").localeCompare(String(a.publicado_em || "")));
+  $("#b-res").innerHTML = `<div class="acoes" style="margin:8px 0"><button class="b on" type="button" id="b-acomp">Acompanhar "${esc(d.q)}"</button> <span class="mais" id="b-acomp-msg"></span></div>
+    <div class="rk"><div class="bloco"><h2><span>Na Ronda</span><small class="mais">${d.ronda.length}</small></h2>${d.ronda.length ? `<ol>${d.ronda.map(linhaR).join("")}</ol>` : `<p class="mais">Nada nos sites da Ronda nos últimos 7 dias.</p>`}</div>
+    <div class="bloco"><h2><span>Google Notícias</span><small class="mais">${google.length}</small></h2>${google.length ? `<ol>${google.map(linhaG).join("")}</ol>` : `<p class="mais">O Google Notícias não trouxe nada.</p>`}
+    <p class="mais">Link do Google abre a matéria no navegador; para o Redator, se ele não conseguir ler, cole o texto da matéria.</p></div></div>`;
+  $("#b-res").querySelectorAll("[data-besc]").forEach((b) => b.onclick = () => { const i = d.ronda.find((x) => x.id == b.dataset.besc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+  $("#b-res").querySelectorAll("[data-bgo]").forEach((b) => b.onclick = () => { const g = google[b.dataset.bgo]; rascunho = { fonte_url: g.url, titulo: g.titulo }; aba = "redator"; mostrar(); });
+  $("#b-acomp").onclick = async (e) => {
+    e.target.disabled = true;
+    try { const r = await api("acompanhar", {}, { q: d.q }); if (r.erro) throw new Error(r.erro); $("#b-acomp-msg").textContent = `Pronto: o agente "${r.nome}" começa a ler em até 5 min (aparece em Agentes e em Novidades).`; agentes = await api("agentes"); }
+    catch (err) { $("#b-acomp-msg").textContent = "Não deu: " + err.message; e.target.disabled = false; }
+  };
+}
+
+// ---------- Alertas ----------
+const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado"],
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso"], ["mundo", "Mundo", "grande acontecimento internacional"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"]];
+async function telaAlertas() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
+  const d = await api("alertas");
+  const rotulo = (i) => i.plantao ? "PLANTÃO" : i.alerta === "transito" ? "TRÂNSITO" : i.alerta === "brasil" ? "BRASIL" : i.alerta === "mundo" ? "MUNDO" : "NOTA " + i.nota;
+  $("#main").innerHTML = `<div class="bloco" style="margin-bottom:14px"><h2>O que apita no celular</h2>
+    ${TIPOS_ALERTA.map(([k, n, x]) => `<label style="display:flex;gap:10px;align-items:start;margin:8px 0;cursor:pointer"><input type="checkbox" data-tipo="${k}" ${d.tipos.includes(k) ? "checked" : ""} style="width:22px;height:22px;margin-top:2px"><span><b>${n}</b><br><span class="mais">${x}</span></span></label>`).join("")}
+    <p class="mais" id="al-msg">A IA marca o tipo de cada notícia; no máximo 3 avisos por rodada, para o celular não virar sirene.</p></div>
+    <div class="bloco"><h2><span>Últimas 48 horas</span><small class="mais">${(d.itens || []).length}</small></h2>
+    ${(d.itens || []).length ? `<ol>${d.itens.map((i) => `<li><b>${rotulo(i)}</b> · ${hora(i.achado_em)} · ${esc(i.ronda_agentes?.nome || dominio(i.url))}${i.alertado_em ? " · 🔔 avisado" : ""}<br><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.titulo)}</a>
+      <div class="acoes" style="margin-top:4px"><button class="b" type="button" data-alesc="${i.id}">Escrever matéria</button></div></li>`).join("")}</ol>` : `<p class="mais">Nenhum alerta nas últimas 48 horas.</p>`}</div>`;
+  $("#main").querySelectorAll("[data-tipo]").forEach((c) => c.onchange = async () => {
+    const tipos = [...$("#main").querySelectorAll("[data-tipo]:checked")].map((x) => x.dataset.tipo);
+    try { await api("alertas_tipos", {}, { tipos }); $("#al-msg").textContent = "Salvo. Vale a partir da próxima rodada (até 15 min)."; } catch (e) { $("#al-msg").textContent = "Não salvou: " + e.message; }
+  });
+  $("#main").querySelectorAll("[data-alesc]").forEach((b) => b.onclick = () => { const i = d.itens.find((x) => x.id == b.dataset.alesc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
 }
 
 // ---------- Saiu primeiro? ----------
@@ -870,12 +927,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas"].includes(aba);
   if (aba === "redator") return telaRedator();
   if (aba === "editor") return telaEditor();
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") return telaTradutor();
+  if (aba === "buscar") return telaBuscar();
+  if (aba === "alertas") return telaAlertas().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir os alertas (${esc(e.message)}).</div>`; });
   if (aba === "boletim") return telaBoletim().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o boletim (${esc(e.message)}).</div>`; });
   if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
   if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
