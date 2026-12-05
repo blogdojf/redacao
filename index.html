@@ -120,7 +120,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796486272";
+const VERSAO_APP = "1796486942";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -137,8 +137,9 @@ let aba = "novidades", agentes = [], itens = [], tentouChave = false;
 const est = { novos: false, guard: false, postados: false };
 
 async function api(acao, params = {}, corpo) {
-  const q = new URLSearchParams({ acao, chave, ...params });
-  const r = await fetch(`${API}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  const q = new URLSearchParams({ acao, ...params });
+  // a chave vai escondida no cabeçalho, não no endereço
+  const r = await fetch(`${API}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json", "x-chave": chave }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } });
   if (r.status === 401) { pedirChave(); throw new Error("chave"); }
   return r.json();
 }
@@ -263,8 +264,9 @@ const FORMATOS = [
 let rascunho = null, formato = "hard_news", pdfB64 = null, acompanhando = null;
 
 async function red(acao, params = {}, corpo) {
-  const q = new URLSearchParams({ acao, chave, ...params });
-  const r = await fetch(`${API_RED}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  const q = new URLSearchParams({ acao, ...params });
+  // a chave vai escondida no cabeçalho, não no endereço
+  const r = await fetch(`${API_RED}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json", "x-chave": chave }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } });
   const j = await r.json();
   if (!r.ok) throw new Error(j.erro || r.status);
   return j;
@@ -508,8 +510,9 @@ function ligarFotos(corpoInicial, aoEscolher) {
 const API_BOL = API.replace("ronda-api", "boletim");
 let bol = null;
 async function bolApi(acao, params = {}, corpo) {
-  const q = new URLSearchParams({ acao, chave, ...params });
-  const r = await fetch(`${API_BOL}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) } : {});
+  const q = new URLSearchParams({ acao, ...params });
+  // a chave vai escondida no cabeçalho, não no endereço
+  const r = await fetch(`${API_BOL}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json", "x-chave": chave }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } });
   const j = await r.json();
   if (!r.ok) throw new Error(j.erro || r.status);
   return j;
@@ -553,7 +556,7 @@ function desenharBoletim(lista) {
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const m = ms[+a.dataset.esc]; rascunho = { fonte_url: m.link_fonte, ronda_item_id: m.ronda_item_id, titulo: m.titulo }; aba = "redator"; mostrar(); });
   $("#b-links").onclick = async () => { bol = await bolApi("links", {}, { id: bol.id }); desenharBoletim(lista); };
   $("#b-copiar").onclick = async (e) => { try { await navigator.clipboard.writeText(bol.texto); e.target.textContent = "Copiado! Cole na comunidade"; } catch { e.target.textContent = "Não copiou: selecione o texto abaixo"; } };
-  $("#b-outros").onchange = async (e) => { const r = await fetch(`${API_BOL}?${new URLSearchParams({ acao: "ver", id: e.target.value, chave })}`); const j = await r.json(); if (j && j.id) { bol = j; desenharBoletim(lista); } };
+  $("#b-outros").onchange = async (e) => { const r = await fetch(`${API_BOL}?${new URLSearchParams({ acao: "ver", id: e.target.value })}`, { headers: { "x-chave": chave } }); const j = await r.json(); if (j && j.id) { bol = j; desenharBoletim(lista); } };
 }
 function ligarGerar() {
   document.querySelectorAll("[data-gerar]").forEach((b) => b.onclick = async () => {
@@ -914,7 +917,7 @@ async function artesNoCelular(p) {
   if (!p.foto) throw new Error("escolha uma foto (link, foto livre ou do celular)");
   const pc = await pecasDaMarca();
   const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
-    : await carregar(`${API_RED}?acao=imagem&chave=${encodeURIComponent(chave)}&url=${encodeURIComponent(p.foto)}`, true);
+    : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
   const d = { ...p, foto, chapeu: (p.chapeu || "").trim() || (p.plantao ? "PLANTÃO JF" : "") };
   const lista = [...Object.keys(LAYOUTS_ARTE).map((f) => [f, desenharVertical(f, d, pc)]), ["x", desenharX(d, pc)]];
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
