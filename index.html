@@ -120,7 +120,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796487314";
+const VERSAO_APP = "1796487517";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -419,11 +419,13 @@ async function telaHistorico() {
     <div>Hoje: <b>${brl(c.hoje)}</b> · No mês: <b>${brl(c.mes)}</b> · Se continuar assim, o mês fecha em <b>${brl(c.projecao_mes)}</b></div>
     <div class="mais" style="margin-top:4px">Média por matéria: <b>${c.media_materia == null ? "ainda sem matéria medida" : brl(c.media_materia)}</b> (${c.materias_mes} matéria(s) no mês)</div>
     <div class="mais" style="margin-top:6px">${Object.entries(c.por_origem).map(([k, v]) => `${esc(NOME_ORIGEM[k] || k)}: US$ ${v.toFixed(2)}`).join(" · ")}</div>
-    <p class="mais">Conta medida desde 05/12/2026. O que o console da Anthropic mostrar vale mais; aqui é para acompanhar.</p></div>` : "";
+    <div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span>Teto do mês (avisa no celular em 50%, 80% e 100%): US$</span><input id="teto" type="number" min="10" step="10" value="${c.teto}" style="width:90px"><button class="b" type="button" id="teto-ok">Salvar</button><span class="mais" id="teto-msg">${c.mes ? Math.round(c.mes / c.teto * 100) + "% usado" : ""}</span></div>
+    <p class="mais">Conta medida desde 05/12/2026. O que o console da Anthropic mostrar vale mais; aqui é para acompanhar. Se o crédito acabar, o celular apita "SEM CRÉDITO NO CLAUDE".</p></div>` : "";
   $("#main").innerHTML = custo + (l.length ? `<table class="stack"><thead><tr><th>Quando</th><th>Tipo</th><th>Título</th><th>Situação</th></tr></thead><tbody>${l.map((p) =>
     `<tr><td>${hora(p.criado_em)}</td><td>${p.tipo === "transcricao" ? "transcrição" : p.tipo === "redes" ? "redes" : p.tipo === "editor" ? "editor" : esc((FORMATOS.find((f) => f[0] === p.formato) || [, p.formato])[1])}</td><td><a href="#" data-ped="${p.id}">${esc(p.titulos?.[0]?.titulo || p.fonte_lida?.titulo || (p.tipo === "redes" ? "pacote das redes" : p.tipo === "transcricao" ? "transcrição" : "(sem título ainda)"))}</a></td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table>`
     : `<div class="vazio">Nenhuma matéria ainda. Use o Redator ou o botão "Escrever matéria" da Ronda.</div>`);
   document.querySelectorAll("[data-ped]").forEach((a) => a.onclick = (e) => { e.preventDefault(); acompanhar(Number(a.dataset.ped)); });
+  if ($("#teto-ok")) $("#teto-ok").onclick = async () => { const r = await api("teto", {}, { usd: Number($("#teto").value) }); $("#teto-msg").textContent = r.erro ? r.erro : "Salvo"; };
 }
 
 async function acompanhar(id) {
