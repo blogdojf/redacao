@@ -120,7 +120,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796485918";
+const VERSAO_APP = "1796486272";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -637,13 +637,38 @@ async function telaNewsletter() {
   const d = await api("newsletter", { dia: newsDia });
   const total = d.edicoes.reduce((n, e) => n + e.itens.length, 0);
   $("#main").innerHTML = `<div class="filtros" style="position:static;padding:0 0 12px;border:0"><div class="modo" id="nw-dia">${[["terca", "Terça · regional (CEP)"], ["sexta", "Sexta · Edição Geral"]].map(([k, n]) => `<button type="button" data-d="${k}" class="${newsDia === k ? "on" : ""}">${n}</button>`).join("")}</div>
-    <span class="mais">${total} pautas dos últimos 7 dias, pela nota da newsletter (o que continua útil dias depois). "✓ já no blog" já tem link para a edição.</span></div>
+    <span class="mais">${total} pautas exclusivas (não saíram no blog) dos últimos 7 dias, pela nota da newsletter. "Escrever a edição" monta os textos curtos de cada bloco; o Bilhete é seu.</span></div>
+    ${newsDia === "sexta" ? `<div class="acoes" style="margin-bottom:12px"><button class="b on" type="button" data-nwed="geral">Escrever a Edição Geral de sexta</button></div>` : ""}
     <div class="rk">${d.edicoes.map((e) => `<div class="bloco"><h2><span>${esc(NOME_NEWS[e.codigo] || e.codigo)}</span><small class="mais">${e.itens.length}</small></h2>
+      ${newsDia === "terca" && e.itens.length >= 3 ? `<div class="acoes" style="margin:4px 0 8px"><button class="b on" type="button" data-nwed="${e.codigo}">Escrever a edição</button></div>` : ""}
       ${e.itens.length ? `<ol>${e.itens.map((i) => `<li><b>${i.news_nota}</b> · ${esc(i.local || dominio(i.url))}${i.no_blog ? ` · <a href="${esc(i.no_blog)}" target="_blank" rel="noopener">✓ já no blog</a>` : ""}<br><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.titulo)}</a>
         <div class="acoes" style="margin-top:4px"><button class="b" type="button" data-nwesc="${i.id}">Escrever matéria</button></div></li>`).join("")}</ol>` : `<p class="mais">Nada forte nesta semana. ${newsDia === "terca" ? "Dá para desligar esta edição no envio de terça." : ""}</p>`}</div>`).join("")}</div>`;
   document.querySelectorAll("#nw-dia button").forEach((b) => b.onclick = () => { newsDia = b.dataset.d; telaNewsletter().catch(() => {}); });
+  $("#main").querySelectorAll("[data-nwed]").forEach((b) => b.onclick = () => edicaoNewsletter(b.dataset.nwed));
   const todos = d.edicoes.flatMap((e) => e.itens);
   $("#main").querySelectorAll("[data-nwesc]").forEach((b) => b.onclick = () => { const i = todos.find((x) => x.id == b.dataset.nwesc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+}
+
+async function edicaoNewsletter(cod, refazer = false) {
+  const nome = cod === "geral" ? "Edição Geral de sexta" : "Terça · " + (NOME_NEWS[cod] || cod);
+  const NL = String.fromCharCode(10);
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>${refazer ? "Escrevendo" : "Abrindo"} ${esc(nome)}… (até 1 min)</div></div>`;
+  let d = refazer ? null : await red("newsletter_ver", { edicao: cod });
+  try { if (!d?.dados) d = await red("newsletter", {}, { dia: cod === "geral" ? "sexta" : "terca", edicao: cod }); }
+  catch (err) { $("#main").innerHTML = `<p><button class="b" type="button" id="nw-volta">← Voltar</button></p><div class="alerta">Não deu: ${esc(err.message)}</div>`; $("#nw-volta").onclick = () => telaNewsletter(); return; }
+  const x = d.dados;
+  const nomeBloco = (b) => b.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const texto = [`NEWSLETTER · ${nome.toUpperCase()}`, "", "[Bilhete do JF]", `(ideia: ${x.ideia_bilhete})`, "",
+    ...x.blocos.flatMap((b) => [nomeBloco(b.bloco).toUpperCase(), ...b.itens.flatMap((i) => [`*${i.titulo}*${i.local ? " (" + i.local + ")" : ""}`, i.texto, ""])]),
+    "SUA VEZ", x.sua_vez].join(NL);
+  $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b" type="button" id="nw-volta">← Voltar</button> <button class="b on" type="button" id="nw-copiar">Copiar a edição</button> <button class="b" type="button" id="nw-refazer">Escrever de novo</button> <span class="mais">montada ${hora(d.criado_em)}</span></div>
+    <div class="res"><div class="bloco"><h2>${esc(nome)}</h2>
+    <div class="sug" style="margin-bottom:12px"><b>Bilhete do JF</b> (você escreve)<br><span class="mais">Ideia: ${esc(x.ideia_bilhete)}</span></div>
+    ${x.blocos.map((b) => `<h3 style="font:700 19px 'Barlow Condensed';margin:14px 0 6px">${esc(nomeBloco(b.bloco))}</h3>${b.itens.map((i) => `<div style="margin:0 0 10px"><b>${esc(i.titulo)}</b>${i.local ? ` <span class="mais">· ${esc(i.local)}</span>` : ""}<div>${esc(i.texto)}</div><div class="mais"><a href="${esc(i.fonte_url)}" target="_blank" rel="noopener">fonte</a></div></div>`).join("")}`).join("")}
+    <h3 style="font:700 19px 'Barlow Condensed';margin:14px 0 6px">Sua vez</h3><div>${esc(x.sua_vez)}</div></div></div>`;
+  $("#nw-volta").onclick = () => telaNewsletter();
+  $("#nw-refazer").onclick = () => edicaoNewsletter(cod, true);
+  $("#nw-copiar").onclick = async (e) => { try { await navigator.clipboard.writeText(texto); e.target.textContent = "Copiado"; } catch { e.target.textContent = "Não copiou"; } };
 }
 
 // ---------- Alertas ----------
