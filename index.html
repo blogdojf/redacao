@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Redação JF">
-<meta name="theme-color" content="#5b93b8">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-180.png">
 <link rel="manifest" href="manifest.json">
@@ -19,7 +19,7 @@
    PICTURE: a própria lista, notas grandes à esquerda como carimbo
    COLOUR and TYPE: azul do Blog do JF (#5b93b8), grafite #46505c, branco; Barlow Condensed (a letra dos cards) + Inter
    LAYOUT: barra de filtros fixa, lista em uma coluna larga, abas Novidades / Agentes / Fontes */
-:root{color-scheme:light dark;--bg:light-dark(#f4f7f9,#11161b);--card:light-dark(#fff,#19212a);--ink:light-dark(#1d242c,#e8eef3);--mut:light-dark(#5d6873,#9aa7b3);--line:light-dark(#dde4ea,#28323d);--azul:#5b93b8;--graf:#46505c;--alerta:#c8322a}
+:root{color-scheme:light;--bg:#f5f7fa;--card:#fff;--ink:#17212b;--mut:#5f6b77;--line:#e2e8ee;--azul:#5b93b8;--azul-forte:#2f6e98;--azul-claro:#eaf3f9;--graf:#46505c;--alerta:#c8322a;--sombra:0 1px 2px rgba(23,33,43,.06),0 2px 8px rgba(23,33,43,.05)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -85,6 +85,42 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 :focus-visible{outline:3px solid var(--azul);outline-offset:2px}
 @media(max-width:600px){h1{font-size:28px}.it{grid-template-columns:44px minmax(0,1fr)}.nota{font-size:26px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em}.stack td:empty{display:none}}
 .mic{font:600 13px Inter;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;align-self:flex-start;margin-top:-4px}.mic.gravando,.falar.gravando{background:#c62828;color:#fff;border-color:#c62828;animation:pulsa 1s infinite}@keyframes pulsa{50%{opacity:.6}}.falar{min-height:52px;font-weight:700;font-size:16px}.sug{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card)}.sug b.f{font:700 19px "Barlow Condensed"}
+/* ===== Tema claro e limpo (05/12/2026): branco, azul do blog nos destaques, letra maior, menos borda ===== */
+body{font-size:16px;background:var(--bg)}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding-top:12px}
+h1{color:var(--azul-forte);letter-spacing:.5px}h1 b{color:var(--graf)}
+.saude{color:var(--mut);opacity:1}
+nav button{color:var(--mut);border-radius:0;border-bottom:3px solid transparent;background:transparent!important}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--azul-forte)}
+.sub{background:#fff;border-bottom:1px solid var(--line);padding-bottom:10px}
+.sub button{background:#fff;border-color:var(--line);color:var(--ink)}
+.sub button[aria-selected=true]{background:var(--azul-forte);border-color:var(--azul-forte);color:#fff}
+.filtros{background:var(--bg);border-bottom:0}
+select,input,button.b{border-radius:10px;border-color:#d5dde5}
+button.b.on{background:var(--azul-forte);border-color:var(--azul-forte);font-weight:600}
+.it,.bloco,.andamento,table,details.sec,.sug,.chave{border:0;box-shadow:var(--sombra);border-radius:14px}
+.it{padding:14px 16px;margin-bottom:10px;gap:14px}
+.it.plantao{box-shadow:var(--sombra),inset 4px 0 var(--alerta)}
+.nota{border-radius:10px;align-self:start;padding:10px 0}
+.tit{font-size:18px;font-weight:600}
+.acoes button{border:0;background:transparent;color:var(--azul-forte);font-weight:600;padding:6px 8px}
+.acoes button:hover{background:var(--azul-claro)}
+.acoes button.prim{background:var(--azul-forte);color:#fff;padding:6px 14px;border-radius:8px}
+.acoes button.prim:hover{background:#255c80}
+.trends span{border:0;box-shadow:var(--sombra)}
+.tag{background:var(--azul-claro);color:#2d5f80}
+.alerta{background:#fff3f2;border-color:#f3c6c2}
+.formatos button{border-color:var(--line);box-shadow:var(--sombra);border:0}
+.formatos button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--azul-forte);background:var(--azul-claro)}
+.form textarea,.form input,.form select{border-color:#d5dde5;border-radius:10px}
+.modo button.on{background:var(--azul-forte);border-color:var(--azul-forte)}
+.giro{border-top-color:var(--azul-forte)}
+.bloco h2{color:var(--ink)}
+a{color:var(--azul-forte)}
+.tit,.rk li a{color:var(--ink)}
+.falar{background:var(--azul-forte)!important;color:#fff!important;border:0!important;border-radius:12px!important}
+@media(max-width:600px){.tit{font-size:17px}.it{padding:12px}
+  .formatos{grid-template-columns:1fr 1fr;gap:6px}.formatos button{padding:8px 10px;font-size:12px;line-height:1.3}.formatos button b{font-size:14px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -109,7 +145,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796487691";
+const VERSAO_APP = "1796487836";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -199,7 +235,7 @@ async function carregarNovidades() {
         ${it.motivo ? `<div class="mot">${esc(it.motivo)}</div>` : ""}
         ${outros.length ? `<div class="mais">também em: ${outros.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(dominio(o.url))}</a>`).join(", ")}</div>` : ""}
         <div class="acoes">
-          <button data-a="escrever">Escrever matéria</button>
+          <button data-a="escrever" class="prim">Escrever matéria</button>
           <button data-a="copiar">Copiar link</button>
           <button data-a="visto">${it.visto ? "Marcar como nova" : "Já vi"}</button>
           <button data-a="guardar">${it.guardado ? "Tirar dos guardados" : "Guardar pauta"}</button>
