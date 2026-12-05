@@ -32,6 +32,10 @@ h1 b{color:var(--graf)}
 nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
 nav button{background:transparent;color:#fff;border:0;padding:10px 12px;flex:none;font:600 15px Inter;border-radius:8px 8px 0 0;cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#grupos{display:flex;justify-content:space-between;gap:2px;overflow:visible}#grupos button{padding:10px 8px;text-align:center}@media (max-width:430px){#grupos button{font-size:13.5px;padding:10px 6px}}
+.sub{display:flex;gap:6px;overflow-x:auto;background:var(--bg);margin:0 calc(-1*max(4vw,14px));padding:10px max(4vw,14px) 4px}
+.sub button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:600 14px Inter;cursor:pointer;min-height:38px}
+.sub button[aria-selected=true]{background:var(--graf);color:#fff;border-color:var(--graf)}
 .filtros{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 select,input,button.b{font:15px Inter;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px}
 input[type=search]{flex:1 1 180px}
@@ -86,23 +90,8 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <body>
 <header>
   <div class="topo"><h1>REDAÇÃO <b>JF</b></h1><span class="saude" id="saude">carregando…</span></div>
-  <nav role="tablist">
-    <button role="tab" data-aba="novidades" aria-selected="true">Novidades</button>
-    <button role="tab" data-aba="buscar" aria-selected="false">Buscar</button>
-    <button role="tab" data-aba="alertas" aria-selected="false">Alertas</button>
-    <button role="tab" data-aba="boletim" aria-selected="false">Boletim</button>
-    <button role="tab" data-aba="newsletter" aria-selected="false">Newsletter</button>
-    <button role="tab" data-aba="rankings" aria-selected="false">Rankings</button>
-    <button role="tab" data-aba="agentes" aria-selected="false">Agentes</button>
-    <button role="tab" data-aba="fontes" aria-selected="false">Fontes</button>
-    <button role="tab" data-aba="redator" aria-selected="false">Redator</button>
-    <button role="tab" data-aba="editor" aria-selected="false">Editor</button>
-    <button role="tab" data-aba="redes" aria-selected="false">Redes</button>
-    <button role="tab" data-aba="transcritor" aria-selected="false">Transcritor</button>
-    <button role="tab" data-aba="tradutor" aria-selected="false">Tradutor</button>
-    <button role="tab" data-aba="primeiro" aria-selected="false">Saiu primeiro?</button>
-    <button role="tab" data-aba="historico" aria-selected="false">Histórico</button>
-  </nav>
+  <nav role="tablist" id="grupos" aria-label="Seções"></nav>
+  <div class="sub" id="sub" role="tablist" aria-label="Abas da seção"></div>
 </header>
 <div class="filtros" id="filtros">
   <select id="f-horas" aria-label="Período"><option value="3">últimas 3 h</option><option value="6">últimas 6 h</option><option value="12" selected>últimas 12 h</option><option value="24">últimas 24 h</option><option value="72">3 dias</option></select>
@@ -120,7 +109,7 @@ details.sec{background:var(--card);border:1px solid var(--line);border-radius:10
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796487517";
+const VERSAO_APP = "1796487691";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -1062,7 +1051,7 @@ ${ig.legenda || ""}` }, (f) => {
 }
 
 function mostrar() {
-  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
+  desenharMenu();
   $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
@@ -1097,7 +1086,24 @@ async function iniciar() {
   } catch (e) { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda.</div>`; }
 }
 
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { aba = b.dataset.aba; mostrar(); });
+// Menu em 5 seções; cada seção lembra a última aba usada
+const GRUPOS = [
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
+  ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
+  ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
+  ["configurar", "Ajustes", [["agentes", "Agentes"], ["fontes", "Fontes"]]],
+];
+const ultimaDo = {};
+const grupoDe = (a) => (GRUPOS.find(([, , abas]) => abas.some(([k]) => k === a)) || GRUPOS[0]);
+function desenharMenu() {
+  const [g, , abas] = grupoDe(aba); ultimaDo[g] = aba;
+  $("#grupos").innerHTML = GRUPOS.map(([k, n]) => `<button role="tab" data-grupo="${k}" aria-selected="${k === g}">${n}</button>`).join("");
+  $("#sub").innerHTML = abas.map(([k, n]) => `<button role="tab" data-aba="${k}" aria-selected="${k === aba}">${n}</button>`).join("");
+  document.querySelectorAll("#grupos button").forEach((b) => b.onclick = () => { const gr = GRUPOS.find(([k]) => k === b.dataset.grupo); aba = ultimaDo[gr[0]] || gr[2][0][0]; mostrar(); });
+  document.querySelectorAll("#sub button").forEach((b) => b.onclick = () => { aba = b.dataset.aba; mostrar(); });
+}
+desenharMenu();
 for (const id of ["#f-horas", "#f-nota", "#f-agente", "#f-tema", "#f-ordem"]) $(id).onchange = mostrar;
 let t; $("#f-busca").oninput = () => { clearTimeout(t); t = setTimeout(mostrar, 350); };
 $("#f-novos").onclick = (e) => { est.novos = !est.novos; e.target.classList.toggle("on", est.novos); e.target.setAttribute("aria-pressed", est.novos); mostrar(); };
