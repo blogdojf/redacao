@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796565852";
+const VERSAO_APP = "1796588305";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -680,8 +680,12 @@ async function telaPolitica(gerarAgora = false) {
   if (!d?.dados) d = await polApi("gerar", { aviso: "0" });
   if (d.status === "erro") throw new Error(d.erro);
   const x = d.dados, NL = String.fromCharCode(10);
-  $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b on" type="button" id="pol-nova">Fazer a ronda de novo agora</button><span class="mais">montada ${hora(d.criado_em)} · sozinha às 14h e às 17h, com aviso no celular</span></div>
+  $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b on" type="button" id="pol-nova">Fazer a ronda de novo agora</button><span class="mais">montada ${hora(d.criado_em)} · sozinha às 17h, com aviso no celular</span></div>
     <p class="mais" style="margin-top:0">${esc(x.observacao)}${x.youtube_ligado ? "" : " · YouTube ainda não ligado (falta a chave gratuita): sem a contagem de vídeos."}</p>
+    <form class="form" id="pol-av" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px;max-width:none">
+      <label style="flex:1;min-width:200px">Testar um nome ou assunto para o vídeo<input id="pol-q" type="search" placeholder="ex.: Tarcísio, Nikolas Ferreira, PEC fiscal"></label>
+      <button class="b on" style="min-height:44px">Avaliar</button></form>
+    <div id="pol-res"></div>
     ${x.melhor ? `<div class="sug" style="margin-bottom:12px;background:var(--azul-claro)"><b>⭐ Melhor para o vídeo de hoje:</b> ${esc(x.assuntos[x.melhor - 1]?.assunto || "")}<div class="mais">${esc(x.por_que_melhor || "")}</div></div>` : ""}
     ${x.assuntos.map((a, k) => `<div class="bloco" style="margin-bottom:12px">
       <h2 style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--azul-forte)">${k + 1}º</span><span>${esc(a.assunto)}</span>${x.melhor === k + 1 ? `<span title="melhor para o vídeo">⭐</span>` : ""}</h2>
@@ -691,6 +695,22 @@ async function telaPolitica(gerarAgora = false) {
       ${a.fontes?.length ? `<div class="mais" style="margin-top:6px">Fontes: ${a.fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.veiculo || dominio(f.url))}</a>`).join(" · ")}</div>` : ""}
       ${a.youtube?.exemplos?.length ? `<div class="mais">No YouTube: ${a.youtube.exemplos.map((v) => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.canal)} (${milhar(v.views)})</a>`).join(" · ")}</div>` : ""}
     </div>`).join("")}`;
+  $("#pol-av").onsubmit = async (e) => {
+    e.preventDefault(); const q = $("#pol-q").value.trim(); if (q.length < 2) return;
+    $("#pol-res").innerHTML = `<div class="andamento"><div class="giro"></div><div>Medindo "${esc(q)}" hoje… (uns 20 s)</div></div>`;
+    try {
+      const v = await polApi("avaliar", { q });
+      const y = v.youtube;
+      $("#pol-res").innerHTML = `<div class="bloco" style="margin-bottom:12px"><h2 style="display:flex;gap:8px;align-items:baseline"><span>${esc(v.q)}</span></h2>
+        <div class="meta" style="margin-bottom:6px"><span class="selo s-oport">vale vídeo: ${v.nota_video}/10</span><span class="selo s-cob">${v.sites} site(s) da Ronda · ${v.google} no Google Notícias (24 h)</span>${v.em_alta?.length ? `<span class="selo s-alta">em alta: ${esc(v.em_alta.join(", "))}</span>` : ""}${y ? `<span class="selo s-cob">YouTube 24 h: ${y.videos >= 25 ? "25 ou mais vídeos" : y.videos + " vídeo(s)"}, o maior com ${milhar(y.maior)} views</span>` : ""}</div>
+        <div><b>Hoje:</b> ${esc(v.resumo_do_dia)}</div>
+        <div style="margin-top:4px"><b>Vale?</b> ${esc(v.vale)}</div>
+        <div style="margin-top:4px"><b>Ângulo:</b> ${esc(v.angulo)}</div>
+        ${v.busca_melhor && v.busca_melhor.toLowerCase() !== v.q.toLowerCase() ? `<div class="mais" style="margin-top:4px">Termo mais certeiro: ${esc(v.busca_melhor)}</div>` : ""}
+        ${v.manchetes?.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--azul-forte);font-weight:600">Manchetes de hoje</summary>${v.manchetes.map((m) => `<div><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.titulo)}</a></div>`).join("")}</details>` : ""}
+        ${y?.exemplos?.length ? `<div class="mais" style="margin-top:4px">No YouTube: ${y.exemplos.map((w) => `<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.canal)} (${milhar(w.views)})</a>`).join(" · ")}</div>` : ""}</div>`;
+    } catch (err) { $("#pol-res").innerHTML = `<div class="alerta">Não deu: ${esc(err.message)}</div>`; }
+  };
   $("#pol-nova").onclick = () => telaPolitica(true).catch((e) => { $("#main").innerHTML = `<div class="alerta">Não deu: ${esc(e.message)}</div>`; });
 }
 // ---------- Newsletter ----------
