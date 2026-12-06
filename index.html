@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796487836";
+const VERSAO_APP = "1796564203";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -459,7 +459,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -476,7 +476,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -667,6 +667,32 @@ function mostrarBusca(d) {
   };
 }
 
+// ---------- Política do dia (pauta de vídeo) ----------
+const API_POL = API.replace("ronda-api", "politica");
+async function polApi(acao, params = {}) {
+  const r = await fetch(`${API_POL}?${new URLSearchParams({ acao, ...params })}`, { headers: { "x-chave": chave } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
+}
+const milhar = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mi" : n >= 1000 ? Math.round(n / 1000) + " mil" : String(n);
+async function telaPolitica(gerarAgora = false) {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>${gerarAgora ? "Fazendo a ronda da política agora… (até 1 min)" : "Abrindo a pauta…"}</div></div>`;
+  let d = gerarAgora ? await polApi("gerar", { aviso: "0" }) : await polApi("ultimo");
+  if (!d?.dados) d = await polApi("gerar", { aviso: "0" });
+  if (d.status === "erro") throw new Error(d.erro);
+  const x = d.dados, NL = String.fromCharCode(10);
+  $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b on" type="button" id="pol-nova">Fazer a ronda de novo agora</button><span class="mais">montada ${hora(d.criado_em)} · sozinha às 14h e às 17h, com aviso no celular</span></div>
+    <p class="mais" style="margin-top:0">${esc(x.observacao)}${x.youtube_ligado ? "" : " · YouTube ainda não ligado (falta a chave gratuita): sem a contagem de vídeos."}</p>
+    ${x.melhor ? `<div class="sug" style="margin-bottom:12px;background:var(--azul-claro)"><b>⭐ Melhor para o vídeo de hoje:</b> ${esc(x.assuntos[x.melhor - 1]?.assunto || "")}<div class="mais">${esc(x.por_que_melhor || "")}</div></div>` : ""}
+    ${x.assuntos.map((a, k) => `<div class="bloco" style="margin-bottom:12px">
+      <h2 style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--azul-forte)">${k + 1}º</span><span>${esc(a.assunto)}</span>${x.melhor === k + 1 ? `<span title="melhor para o vídeo">⭐</span>` : ""}</h2>
+      <div class="meta" style="margin-bottom:6px">${a.nota_video != null ? `<span class="selo s-oport">vale vídeo: ${a.nota_video}/10</span>` : ""}<span class="selo s-cob">${a.veiculos} veículo(s)</span>${a.em_alta ? `<span class="selo s-alta">em alta no Google: ${esc(a.em_alta)}</span>` : ""}${a.youtube ? `<span class="selo s-cob">YouTube 24 h: ${a.youtube.videos} vídeo(s), o maior com ${milhar(a.youtube.maior)} views</span>` : ""}${a.pouca_gente ? `<span class="selo s-oport">pouca gente falou ainda</span>` : ""}</div>
+      <div><b>Por que hoje:</b> ${esc(a.por_que_hoje)}</div>
+      <div style="margin-top:4px"><b>Ângulo:</b> ${esc(a.angulo)}</div>
+      ${a.fontes?.length ? `<div class="mais" style="margin-top:6px">Fontes: ${a.fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.veiculo || dominio(f.url))}</a>`).join(" · ")}</div>` : ""}
+      ${a.youtube?.exemplos?.length ? `<div class="mais">No YouTube: ${a.youtube.exemplos.map((v) => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.canal)} (${milhar(v.views)})</a>`).join(" · ")}</div>` : ""}
+    </div>`).join("")}`;
+  $("#pol-nova").onclick = () => telaPolitica(true).catch((e) => { $("#main").innerHTML = `<div class="alerta">Não deu: ${esc(e.message)}</div>`; });
+}
 // ---------- Newsletter ----------
 const NOME_NEWS = { "capital-centro": "Capital – Centro", "capital-zona-norte": "Capital – Zona Norte", "capital-zona-leste": "Capital – Zona Leste", "capital-zona-sul": "Capital – Zona Sul", "capital-zona-oeste": "Capital – Zona Oeste", "grande-sao-paulo": "Grande São Paulo", "baixada-santista-e-litoral": "Baixada Santista e Litoral", "regiao-de-campinas": "Região de Campinas", "regiao-de-sorocaba": "Região de Sorocaba", "vale-do-paraiba": "Vale do Paraíba", "regiao-de-ribeirao-preto": "Região de Ribeirão Preto", "regiao-de-araraquara": "Região de Araraquara", "regiao-de-bauru": "Região de Bauru", "regiao-de-marilia": "Região de Marília", "regiao-de-sao-jose-do-rio-preto": "Região de São José do Rio Preto", "regiao-de-aracatuba": "Região de Araçatuba", "regiao-de-presidente-prudente": "Região de Presidente Prudente", "estado-todo": "Estado todo", "nacional": "Brasil", "mundo": "Mundo", "destaques-regionais": "Destaques das regiões (os mais fortes da terça)" };
 let newsDia = new Date().getDay() >= 3 && new Date().getDay() <= 5 ? "sexta" : "terca";
@@ -1088,13 +1114,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   desenharMenu();
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") { telaTradutor(); return microfones(); }
   if (aba === "buscar") { telaBuscar(); return microfones(); }
+  if (aba === "politica") return telaPolitica().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a política do dia (${esc(e.message)}).</div>`; });
   if (aba === "newsletter") return telaNewsletter().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a newsletter (${esc(e.message)}).</div>`; });
   if (aba === "alertas") return telaAlertas().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir os alertas (${esc(e.message)}).</div>`; });
   if (aba === "boletim") return telaBoletim().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o boletim (${esc(e.message)}).</div>`; });
@@ -1115,6 +1142,7 @@ async function iniciar() {
     $("#f-tema").innerHTML = `<option value="">todos os temas</option>` + TEMAS.map((t) => `<option value="${t}">${NOME_TEMA[t]}</option>`).join("");
     carregarSaude();
     const h = decodeURIComponent(location.hash || "");
+    if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
     if (h.startsWith("#pedido=")) { const pid = Number(h.slice(8)); history.replaceState(null, "", location.pathname); aba = "redes"; mostrar(); return acompanhar(pid); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
@@ -1124,7 +1152,7 @@ async function iniciar() {
 
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["politica", "Política do dia"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
