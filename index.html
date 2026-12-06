@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796588305";
+const VERSAO_APP = "1796588580";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -193,7 +193,8 @@ function agrupar(lista) {
   const grupos = [];
   for (const it of lista) {
     const k = chaveTitulo(it.titulo);
-    const g = grupos.find((g) => { let c = 0; for (const w of k) if (g.k.has(w)) c++; return c >= 4 && c / Math.min(k.size, g.k.size) >= 0.6; });
+    // mesmo grupo da Ronda (a IA já juntou o mesmo fato) ou título muito parecido
+    const g = grupos.find((g) => { if (it.grupo && (g.it.grupo === it.grupo || g.outros.some((o) => o.grupo === it.grupo))) return true; let c = 0; for (const w of k) if (g.k.has(w)) c++; return c >= 4 && c / Math.min(k.size, g.k.size) >= 0.6; });
     if (g) g.outros.push(it); else grupos.push({ k, it, outros: [] });
   }
   return grupos;
