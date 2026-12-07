@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796588580";
+const VERSAO_APP = "1796650460";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -421,7 +421,13 @@ function microfones() {
     l.after(b);
   });
 }
-function alertaForm(msg) { const p = document.createElement("p"); p.className = "alerta"; p.textContent = `Não deu: ${msg}`; $("#main").prepend(p); }
+function alertaForm(msg) {
+  const p = document.createElement("p"); p.className = "alerta"; p.textContent = `Não deu: ${msg}`;
+  // aparece junto do botão que foi tocado (e não só lá no topo), para não passar despercebido
+  const alvo = document.querySelector("#main form button.on:not([type=button])") || null;
+  if (alvo) alvo.before(p); else $("#main").prepend(p);
+  p.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 
 function telaEditor() {
   $("#main").innerHTML = `<form class="form" id="fe">
