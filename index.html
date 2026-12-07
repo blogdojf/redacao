@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796661108";
+const VERSAO_APP = "1796661426";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -506,12 +506,12 @@ function mostrarResultado(p) {
     <div class="bloco"><h2>${c.ok ? "Pronta e conferida" : "Pronta, com pontos para revisar"}</h2>
       <div class="mais">${p.tipo === "reescrita" ? `<b>Versão reescrita</b> (a anterior continua no Histórico) · ` : ""}${p.tipo === "editor" ? "Editada pelos cinco agentes" : `${esc(r.formato_usado || "")} · fonte: ${esc(p.fonte_lida?.veiculo || "texto colado")}${c.reescritas ? ` · reescrita ${c.reescritas}x até zerar o anti-plágio` : ""}`}</div>
       ${probs.length ? probs.map((x) => `<div class="alerta">${esc(x)}</div>`).join("") : `<p class="ok">Anti-plágio zerado, números e citações batem com a fonte, sem marcas de texto de IA.</p>`}</div>
+    ${ehMateria ? `<div class="acoes"><button class="b on" id="ir-redes">Fazer as redes desta matéria</button> <button class="b" type="button" id="ir-reesc">Não gostei: reescrever</button></div>` : ""}
     ${c.portugues || c.humanizador?.length ? `<div class="bloco"><h2>Revisão</h2>
       <p class="mais">Português (LanguageTool): ${c.portugues ? `${c.portugues.avisos} aviso(s), ${c.portugues.correcoes.length} correção(ões)` : "não rodou"} · Cara de IA: ${(c.humanizador || []).length} troca(s) automáticas</p>
       ${(c.portugues?.correcoes || []).map((x) => `<div class="campo"><span>corrigido</span><span><s>${esc(x.antes)}</s><br>${esc(x.depois)}</span><span></span></div>`).join("")}
       ${(c.humanizador || []).length ? `<details><summary class="mais">ver as trocas de palavras</summary>${c.humanizador.map((t) => `<div class="mais">${esc(t.de)} → ${esc(t.para)}</div>`).join("")}</details>` : ""}</div>` : ""}
     ${a?.alertas?.length ? `<div class="bloco"><h2>Antes de publicar</h2>${a.alertas.map((x) => `<div class="alerta">${esc(x)}</div>`).join("")}</div>` : ""}
-    ${ehMateria ? `<div class="acoes"><button class="b on" id="ir-redes">Fazer as redes desta matéria</button> <button class="b" type="button" id="ir-reesc">Não gostei: reescrever</button></div>` : ""}
     <div class="bloco"><h2>Títulos (escolha 1)</h2>${(r.titulos || []).map((t) => `<div class="tit-op"><small>${esc(t.tipo)}</small><b>${esc(t.titulo)}</b>${esc(t.linha_fina)}<div class="acoes">${cp(t.titulo, "Copiar título")} ${cp(t.linha_fina, "Copiar linha fina")}</div></div>`).join("")}</div>
     ${ehMateria ? blocoReescrever(p) : ""}
     ${ehMateria ? blocoFotos() : ""}
