@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796660985";
+const VERSAO_APP = "1796661108";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -368,7 +368,7 @@ function telaRedator() {
     } catch (err) { btn.disabled = false; btn.textContent = "Gerar matéria"; alertaForm(err.message); }
   };
 }
-const PEGADA = [["padrao", "padrão do blog"], ["humana", "mais humana"], ["urgente", "mais urgente"], ["explicativa", "mais explicativa"], ["ironica", "irônica"]];
+const PEGADA = [["padrao", "padrão do blog"], ["humana", "mais humana"], ["urgente", "mais urgente"], ["explicativa", "mais explicativa"], ["informal", "informal"], ["ironica", "irônica"]];
 let pegada = "padrao";
 const NOME_FORMATO = (k) => (FORMATOS.find(([f]) => f === k) || [k, k])[1];
 function escolherFormato(k) { formato = k; document.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.f === k)); }
