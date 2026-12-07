@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796650537";
+const VERSAO_APP = "1796658596";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -1012,14 +1012,76 @@ function desenharX(d, pc) {
   barra(ctx, 930, 820, 1150, 828, 4, GRAFITE_ARTE); barra(ctx, 1150, 820, WX - 60, 828, 4, "#fff");
   return cv;
 }
+// Modelo "foto" (padrão do JF desde 07/12/2026, no estilo do card da 11 News): foto na tela toda com grão,
+// slogan e logo no alto, etiqueta azul e manchete em caixa branca. Mesmas medidas do LAYOUTS_FOTO do gerador.
+const LAYOUTS_FOTO = {
+  feed: { W: 1080, H: 1440, topo: 66, base: 1347, cx: [78, 1002], maior: 112, linhas: 4 },
+  story: { W: 1080, H: 1920, topo: 200, base: 1640, cx: [78, 1002], maior: 112, linhas: 4 },
+  reels: { W: 1080, H: 1920, topo: 250, base: 1560, cx: [78, 1002], maior: 112, linhas: 4 },
+  shorts: { W: 1080, H: 1920, topo: 355, base: 1600, cx: [78, 1002], maior: 112, linhas: 4 },
+  tiktok: { W: 1080, H: 1920, topo: 290, base: 1560, cx: [78, 1002], maior: 112, linhas: 4 },
+  x: { W: 1600, H: 900, topo: 50, base: 840, cx: [60, 1140], maior: 96, linhas: 3 },
+};
+const TITULO_FOTO = "rgb(74,90,105)";
+function cobrirFoto(ctx, im, w, h, foco) {
+  const esc = Math.max(w / im.width, h / im.height), sw = w / esc, sh = h / esc;
+  ctx.drawImage(im, (im.width - sw) * foco, (im.height - sh) * 0.45, sw, sh, 0, 0, w, h);
+}
+function grao(ctx, w, h) {
+  const t = document.createElement("canvas"); t.width = t.height = 256;
+  const g = t.getContext("2d"), px = g.createImageData(256, 256);
+  for (let i = 0; i < px.data.length; i += 4) { const v = 128 + (Math.random() - 0.5) * 160; px.data[i] = px.data[i + 1] = px.data[i + 2] = v; px.data[i + 3] = 255; }
+  g.putImageData(px, 0, 0);
+  ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = ctx.createPattern(t, "repeat"); ctx.fillRect(0, 0, w, h); ctx.restore();
+}
+function desenharFoto(formato, d, pc) {
+  const L = LAYOUTS_FOTO[formato], W = L.W, H = L.H;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.filter = "saturate(0.85)"; cobrirFoto(ctx, d.foto, W, H, d.foco); ctx.filter = "none";
+  grao(ctx, W, H);
+  const alt = L.topo + 280;
+  for (let y = 0; y < alt; y++) { ctx.fillStyle = `rgba(0,0,0,${(140 * (1 - y / alt) ** 1.5) / 255})`; ctx.fillRect(0, y, W, 1); }
+  const lw = 225, lh = Math.round(pc.logo.height * lw / pc.logo.width);
+  ctx.textBaseline = "top"; ctx.fillStyle = "#fff";
+  if (formato !== "tiktok") {
+    ctx.fillStyle = AZUL_ARTE; ctx.fillRect(82, L.topo, 8, 64); ctx.fillStyle = "#fff";
+    ctx.font = `400 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", 103, L.topo);
+    ctx.font = `600 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", 103, L.topo + 32);
+    ctx.drawImage(pc.logo, W - lw - 78, L.topo - 4, lw, lh);
+  } else {
+    // TikTok: logo à esquerda, slogan à direita (longe dos botões do app, que ficam embaixo à direita)
+    ctx.drawImage(pc.logo, 78, L.topo - 4, lw, lh);
+    const xr = W - 160; ctx.textAlign = "right";
+    ctx.font = `400 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", xr, L.topo);
+    ctx.font = `600 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", xr, L.topo + 32);
+    ctx.textAlign = "left"; ctx.fillStyle = AZUL_ARTE; ctx.fillRect(xr + 10, L.topo, 8, 64);
+  }
+  // manchete em caixa branca, de baixo para cima
+  const [bx0, bx1] = L.cx, padX = 59, padY = 34, largura = bx1 - bx0 - 2 * padX;
+  const palavras = d.titulo.replace(/(R\$|US\$|€) +/g, "$1 ").split(" ").filter(Boolean).map((w) => [w, TITULO_FOTO]);
+  let tam = L.maior, linhas;
+  for (; tam >= 56; tam -= 4) { ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (linhas.length <= L.linhas) break; }
+  const passo = Math.round(tam * 1.08), by0 = L.base - (linhas.length * passo + 2 * padY);
+  ctx.fillStyle = "#fff"; ctx.fillRect(bx0, by0, bx1 - bx0, L.base - by0);
+  ctx.fillStyle = TITULO_FOTO; ctx.textBaseline = "top";
+  linhas.forEach((l, i) => ctx.fillText(l.map((x) => x[0]).join(" "), bx0 + padX, by0 + padY + i * passo));
+  // etiqueta: "Blog do JF" (ou o chapéu digitado); vermelha no Plantão
+  const etiqueta = (d.chapeuDigitado || "").trim() || (d.plantao ? "Plantão JF" : "Blog do JF");
+  ctx.font = FONTE_ARTE(58); const le = Math.round(ctx.measureText(etiqueta).width) + 48;
+  ctx.fillStyle = d.plantao ? ALERTA_ARTE : AZUL_ARTE; ctx.fillRect(bx0 + 44, by0 - 70, le, 70);
+  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(etiqueta, bx0 + 44 + 24, by0 - 35);
+  return cv;
+}
 async function artesNoCelular(p) {
   if (!p.titulo.trim()) throw new Error("falta o título da arte");
   if (!p.foto) throw new Error("escolha uma foto (link, foto livre ou do celular)");
   const pc = await pecasDaMarca();
   const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
     : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
-  const d = { ...p, foto, chapeu: (p.chapeu || "").trim() || (p.plantao ? "PLANTÃO JF" : "") };
-  const lista = [...Object.keys(LAYOUTS_ARTE).map((f) => [f, desenharVertical(f, d, pc)]), ["x", desenharX(d, pc)]];
+  const d = { ...p, foto, chapeuDigitado: p.chapeu || "" };
+  await document.fonts.load("600 30px Inter");
+  const lista = Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]);
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
 }
@@ -1076,12 +1138,12 @@ function mostrarRedes(p) {
       ${(r.palavras_chave || []).length ? `<div class="campo"><span>Palavras-chave</span><span>${esc(r.palavras_chave.join(" · "))}</span>${cp(r.palavras_chave.join(", "))}</div>` : ""}</div>
     <div class="bloco" id="artes"><h2>Artes nos templates</h2>
       <form class="form" id="fa" style="max-width:none">
-        <label>Chapéu (editoria)<input id="a-chapeu" value="${esc(r.card?.chapeu)}"></label>
+        <label>Etiqueta em cima da manchete<input id="a-chapeu" value="" placeholder="Blog do JF (deixe vazio) ou escreva outra, ex.: ${esc(r.card?.chapeu || "Política")}"></label>
         <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
         <label>Foto: link da imagem<input id="a-foto" type="url" value="${esc(p.fonte_lida?.imagem || "")}" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
         <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
         <label>Ou uma foto do ${LOCAL ? "computador" : "celular"}<input id="a-arq" type="file" accept="image/*"></label>
-        <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (faixa vermelha)</span></label>
+        <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (etiqueta vermelha)</span></label>
         <label>Parte da foto nas artes verticais<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
         <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div></div>
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
