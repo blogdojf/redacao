@@ -145,7 +145,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796650460";
+const VERSAO_APP = "1796650537";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -332,7 +332,7 @@ function telaRedator() {
   </form>`;
   document.querySelectorAll(".formatos button").forEach((b) => b.onclick = () => { formato = b.dataset.f; document.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
   document.querySelectorAll(".modo button").forEach((b) => b.onclick = () => { b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); if (b.dataset.p) pegada = b.dataset.p; });
-  $("#r-sugerir").onclick = sugerirFormato;
+  $("#r-sugerir").onclick = () => sugerirFormato();
   if (r.fonte_url && !r.fonte_texto) sugerirFormato();
   $("#r-falar").onclick = (e) => gravar(e.currentTarget, async (b64, mime) => {
     const d = await red("ditar", {}, { audio_base64: b64, mime, modo: "pedido" });
@@ -344,6 +344,8 @@ function telaRedator() {
     if (c.lide || c.por_que_importa) $("#fr details.sec").open = true;
     if (c.declaracoes || c.contexto) document.querySelectorAll("#fr details.sec")[2].open = true;
     const p = document.createElement("p"); p.className = "mais"; p.textContent = "Entendi: " + d.texto; $("#r-falar").after(p);
+    // já recomenda o formato pelo que foi falado e aplica
+    sugerirFormato({ formato: c.formato && FORMATOS.some(([k]) => k === c.formato) ? c.formato : null, pegada: c.pegada && PEGADA.some(([k]) => k === c.pegada) ? c.pegada : null });
   });
   $("#r-pdf").onchange = (e) => {
     const f = e.target.files[0]; pdfB64 = null; if (!f) return;
@@ -371,10 +373,12 @@ let pegada = "padrao";
 const NOME_FORMATO = (k) => (FORMATOS.find(([f]) => f === k) || [k, k])[1];
 function escolherFormato(k) { formato = k; document.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.f === k)); }
 function escolherPegada(k) { pegada = k; document.querySelectorAll("#r-pegada button").forEach((x) => x.classList.toggle("on", x.dataset.p === k)); }
-async function sugerirFormato() {
+async function sugerirFormato(auto = null) {
   const box = $("#r-sug"); if (!box) return;
-  const url = $("#r-url").value.trim(), texto = $("#r-texto").value;
-  if (!url && texto.trim().length < 40) { box.innerHTML = `<button type="button" class="b" id="r-sugerir">Qual formato e pegada? (recomendação)</button> <span class="mais">Ponha o link ou cole o texto antes.</span>`; $("#r-sugerir").onclick = sugerirFormato; return; }
+  const url = $("#r-url").value.trim();
+  // sem link nem texto-base: usa o que o JF falou ou escreveu nos campos (furo)
+  const texto = $("#r-texto").value.trim() || [$("#r-instr")?.value, $("#r-lide")?.value, $("#r-decl")?.value, $("#r-ctx")?.value].filter(Boolean).join(String.fromCharCode(10));
+  if (!url && texto.trim().length < 40) { box.innerHTML = `<button type="button" class="b" id="r-sugerir">Qual formato e pegada? (recomendação)</button> <span class="mais">Ponha o link, cole o texto ou fale o pedido antes.</span>`; $("#r-sugerir").onclick = () => sugerirFormato(); return; }
   box.innerHTML = `<div class="andamento" style="padding:0"><div class="giro"></div><div>Lendo a fonte para recomendar o formato…</div></div>`;
   try {
     const s = await red("sugerir", {}, { fonte_url: url, fonte_texto: texto });
@@ -387,7 +391,15 @@ async function sugerirFormato() {
     const usar = (f) => { escolherFormato(f); escolherPegada(s.pegada); if (!$("#r-lide").value) $("#r-lide").value = s.lide; if (!$("#r-importa").value) $("#r-importa").value = s.por_que_importa; $("#r-usar").textContent = "Usando ✓"; };
     $("#r-usar").onclick = () => usar(s.formato);
     if ($("#r-usar2")) $("#r-usar2").onclick = () => usar(s.alternativa);
-  } catch (err) { if ($("#r-sug")) { box.innerHTML = `<button type="button" class="b" id="r-sugerir">Tentar de novo</button> <span class="mais">Não consegui ler a fonte (${esc(err.message)}). Cole o texto e tente.</span>`; $("#r-sugerir").onclick = sugerirFormato; } }
+    // depois do microfone: aplica sozinho (respeitando formato/pegada que o JF disse) e deixa pronto para gerar
+    if (auto) {
+      usar(auto.formato || s.formato); if (auto.pegada) escolherPegada(auto.pegada);
+      const pronto = document.createElement("p"); pronto.className = "sug"; pronto.style.cssText = "background:var(--azul-claro);margin-top:8px";
+      pronto.innerHTML = `<b>Pronto para gerar:</b> ${esc(NOME_FORMATO(formato))}, pegada ${esc((PEGADA.find(([k]) => k === pegada) || [, pegada])[1])}. Confira os campos e toque em <b>Gerar matéria</b>.`;
+      box.append(pronto);
+      const btn = document.querySelector("#fr button.on:not([type=button])"); if (btn) btn.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  } catch (err) { if ($("#r-sug")) { box.innerHTML = `<button type="button" class="b" id="r-sugerir">Tentar de novo</button> <span class="mais">Não consegui ler a fonte (${esc(err.message)}). Cole o texto e tente.</span>`; $("#r-sugerir").onclick = () => sugerirFormato(); } }
 }
 
 // ---------- Microfone (ditado) ----------
