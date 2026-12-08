@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796752597";
+const VERSAO_APP = "1796756028";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -487,7 +487,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -507,7 +507,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -881,6 +881,45 @@ async function telaVotacoes(todas = false) {
   $("#vot-merito").onclick = () => telaVotacoes(false);
   $("#vot-todas").onclick = () => telaVotacoes(true);
   $("#main").querySelectorAll("[data-votcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(textoVotacao(d.itens[b.dataset.votcp])); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+}
+
+// ---------- Agenda das cidades (pedido do JF, 08/12/2026): aniversário e padroeiro dos 645 municípios ----------
+const API_CID = API.replace("ronda-api", "cidades");
+async function cidApi(acao, params = {}, corpo) {
+  const r = await fetch(`${API_CID}?${new URLSearchParams({ acao, ...params })}`, corpo ? { method: "POST", headers: { "x-chave": chave, "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
+}
+const nomeDia = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
+async function telaCidades(verDuvidas = false) {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo a agenda das cidades…</div></div>`;
+  const d = await cidApi("agenda", { dias: "7" });
+  const duv = verDuvidas ? await cidApi("duvidas") : null;
+  const item = (x, dia) => `<div class="bloco" style="margin-bottom:10px"><h2><span>${x.tipo === "aniversario" ? "🎂 " + esc(x.nome) + (x.anos ? ` · ${x.anos} anos` : "") : "⛪ " + esc(x.nome) + " · " + esc(x.padroeiro)}</span></h2>
+      <div class="mais">${x.tipo === "aniversario" ? `aniversário${x.aniv_tipo ? " (" + esc(x.aniv_tipo) + ")" : ""}` : "dia do padroeiro"}${x.fonte ? ` · <a href="${esc(x.fonte)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}${x.duvida && !x.conferido ? ` · <b style="color:#8a1c12">conferir: ${esc(x.duvida)}</b>` : ""}</div>
+      ${x.post ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(x.post)}</p><div class="acoes"><button class="b on" type="button" data-cidcp="${esc(x.post)}">Copiar post</button></div>` : `<div class="acoes" style="margin-top:6px"><button class="b" type="button" data-cidesc="${dia}">Escrever os posts deste dia</button></div>`}</div>`;
+  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.total} cidades na agenda · às 6h50 o celular apita com as cidades do dia e os posts prontos.
+      ${d.com_duvida ? `<button class="b" type="button" id="cid-duv">${verDuvidas ? "Esconder" : "Ver"} as ${d.com_duvida} cidades para conferir</button>` : ""}</p>
+    ${duv ? `<div class="bloco" style="margin-bottom:14px"><h2>Cidades para conferir</h2><p class="mais">As fontes não bateram ou faltou dado. Corrija e salve: a cidade fica marcada como conferida.</p>
+      ${duv.itens.map((c) => `<form class="form" data-cidf="${c.ibge_id}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;max-width:none;border-top:1px solid #ddd;padding-top:8px;margin-top:8px">
+        <div style="flex-basis:100%"><b>${esc(c.nome)}</b> <span class="mais">· ${esc(c.duvida)}${c.fonte ? ` · <a href="${esc(c.fonte)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}</span></div>
+        <label>Aniversário (dia/mês)<input name="aniv" value="${c.aniv_dia ? c.aniv_dia + "/" + c.aniv_mes : ""}" placeholder="14/7" style="width:90px"></label>
+        <label>Ano<input name="ano" value="${c.aniv_ano || ""}" style="width:80px"></label>
+        <label style="flex:1;min-width:180px">Padroeiro<input name="padr" value="${esc(c.padroeiro || "")}"></label>
+        <label>Dia do padroeiro<input name="pdia" value="${c.padr_dia ? c.padr_dia + "/" + c.padr_mes : ""}" placeholder="8/12" style="width:90px"></label>
+        <button class="b on" style="min-height:44px">Salvar</button></form>`).join("")}</div>` : ""}
+    ${d.dias.map((dia) => `<h3 style="font:700 20px 'Barlow Condensed';margin:16px 0 8px;text-transform:capitalize">${esc(nomeDia(dia.data))}</h3>
+      ${dia.itens.length ? dia.itens.map((x) => item(x, dia.data)).join("") : `<p class="mais">Nenhuma cidade neste dia.</p>`}`).join("")}`;
+  const bd = $("#cid-duv"); if (bd) bd.onclick = () => telaCidades(!verDuvidas);
+  $("#main").querySelectorAll("[data-cidcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cidcp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  $("#main").querySelectorAll("[data-cidesc]").forEach((b) => b.onclick = async () => { b.textContent = "Escrevendo…"; b.disabled = true; try { await cidApi("escrever", { dia: b.dataset.cidesc }); telaCidades(verDuvidas); } catch (e) { b.textContent = "Não deu: " + e.message; } });
+  $("#main").querySelectorAll("[data-cidf]").forEach((f) => f.onsubmit = async (e) => {
+    e.preventDefault();
+    const dm = (v) => { const m = String(v || "").match(/^(\d{1,2})\/(\d{1,2})$/); return m ? [Number(m[1]), Number(m[2])] : [null, null]; };
+    const [ad, am] = dm(f.aniv.value), [pd, pm] = dm(f.pdia.value);
+    const campos = { aniv_dia: ad, aniv_mes: am, aniv_ano: Number(f.ano.value) || null, padroeiro: f.padr.value.trim(), padr_dia: pd, padr_mes: pm };
+    const b = f.querySelector("button"); b.textContent = "Salvando…";
+    try { await cidApi("corrigir", {}, { ibge_id: Number(f.dataset.cidf), campos }); b.textContent = "Salvo ✓"; } catch (er) { b.textContent = "Não salvou"; }
+  });
 }
 
 // ---------- Saiu primeiro? ----------
@@ -1395,13 +1434,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   desenharMenu();
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") { telaTradutor(); return microfones(); }
   if (aba === "buscar") { telaBuscar(); return microfones(); }
+  if (aba === "cidades") return telaCidades().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a agenda das cidades (${esc(e.message)}).</div>`; });
   if (aba === "votacoes") return telaVotacoes().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir as votações (${esc(e.message)}).</div>`; });
   if (aba === "politica") return telaPolitica().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a política do dia (${esc(e.message)}).</div>`; });
   if (aba === "newsletter") return telaNewsletter().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a newsletter (${esc(e.message)}).</div>`; });
@@ -1426,6 +1466,7 @@ async function iniciar() {
     const h = decodeURIComponent(location.hash || "");
     if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
     if (h === "#votacoes") { aba = "votacoes"; history.replaceState(null, "", location.pathname); }
+    if (h === "#cidades") { aba = "cidades"; history.replaceState(null, "", location.pathname); }
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
     if (h.startsWith("#pedido=")) { const pid = Number(h.slice(8)); history.replaceState(null, "", location.pathname); aba = "redes"; desenharMenu(); $("#filtros").hidden = true; return acompanhar(pid); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
@@ -1435,7 +1476,7 @@ async function iniciar() {
 
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
