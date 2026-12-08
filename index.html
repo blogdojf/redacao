@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796729194";
+const VERSAO_APP = "1796729589";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -617,8 +617,8 @@ function desenharBoletim(lista) {
   $("#main").innerHTML = gerar + `<div class="res">
     <div class="bloco"><h2><span>Boletim das ${esc(bol.edicao)} · ${esc(bol.data.split("-").reverse().join("/"))}</span></h2>
       <div class="mais">${esc(d.observacao || "")}</div>
-      ${semBlog ? `<div class="alerta">${semBlog} de ${ms.length} manchetes ainda sem matéria no blog. Publique (botão "Escrever") e depois toque em "Atualizar links do blog".</div>` : `<p class="ok">Todas as manchetes com link do blog.</p>`}
-      <div class="acoes"><button class="b on" id="b-copiar" type="button">Copiar boletim</button><button class="b" id="b-links" type="button">Atualizar links do blog</button></div>
+      ${semBlog ? `<div class="alerta">${semBlog} de ${ms.length} manchetes ainda sem matéria no blog. ${ms.some((m) => m.pedido_id && !m.no_blog) ? "As matérias do Redator estão abaixo (📝): leia, publique no blog e" : "Publique (botão \"Escrever\") e depois"} toque em "Atualizar links do blog".</div>` : `<p class="ok">Todas as manchetes com link do blog.</p>`}
+      <div class="acoes"><button class="b on" id="b-copiar" type="button">Copiar boletim</button><button class="b" id="b-links" type="button">Atualizar links do blog</button>${ms.some((m) => !m.no_blog && !m.pedido_id) ? `<button class="b" id="b-escrever" type="button">Escrever as matérias que faltam</button>` : ""}</div>
       <select id="b-outros" aria-label="Outros boletins" style="margin-top:8px">${lista.map((x) => `<option value="${x.id}" ${x.id === bol.id ? "selected" : ""}>${esc(x.data.split("-").reverse().join("/"))} · ${esc(x.edicao)} · ${esc(x.status)}</option>`).join("")}</select></div>
     <div class="bloco"><h2>Serviço</h2>
       <label class="form" style="max-width:none">Tempo<input id="b-tempo" value="${esc(d.tempo || "")}" placeholder="(vazio = não aparece)"></label>
@@ -626,7 +626,7 @@ function desenharBoletim(lista) {
       <label class="form" style="max-width:none;margin-top:8px">Oferecimento (patrocinador)<input id="b-ofer" value="${esc(d.oferecimento || "")}" placeholder="MARCA - frase do anunciante (vazio = sem)"></label></div>
     <div class="bloco"><h2>Manchetes</h2>${ms.map((m, i) => `<div class="tit-op">
         <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px"><input data-ch="${i}" value="${esc(m.chapeu || "")}" placeholder="chapéu"><input data-ti="${i}" value="${esc(m.titulo)}"></div>
-        <div class="mais" style="margin-top:4px">${m.no_blog ? `✓ <a href="${esc(m.link)}" target="_blank" rel="noopener">link do blog</a>` : `sem matéria no blog · <a href="#" data-esc="${i}">escrever</a>`} · <a href="${esc(m.link_fonte)}" target="_blank" rel="noopener">fonte</a> · nota ${m.nota ?? "–"}${m.local ? " · " + esc(m.local) : ""}</div>
+        <div class="mais" style="margin-top:4px">${m.no_blog ? `✓ <a href="${esc(m.link)}" target="_blank" rel="noopener">link do blog</a>` : m.pedido_id ? `<b><a href="#" data-mat="${m.pedido_id}">📝 matéria do Redator: abrir</a></b> <span data-st="${m.pedido_id}"></span>` : `sem matéria no blog · <a href="#" data-esc="${i}">escrever</a>${m.erro_materia ? ` <span class="err">(o automático não conseguiu: ${esc(m.erro_materia)})</span>` : ""}`} · <a href="${esc(m.link_fonte)}" target="_blank" rel="noopener">fonte</a> · nota ${m.nota ?? "–"}${m.local ? " · " + esc(m.local) : ""}</div>
         <div class="acoes"><button class="cp" data-sobe="${i}" type="button">subir</button><button class="cp" data-desce="${i}" type="button">descer</button><button class="cp" data-tira="${i}" type="button">tirar</button></div></div>`).join("")}</div>
     ${(d.fora || []).length ? `<div class="bloco"><h2>Ficaram de fora (nota 8+)</h2><p class="mais">Todo link do boletim foi aberto antes pelo sistema: se está aqui, o Redator consegue ler. Estas ficaram de fora:</p>${d.fora.map((f) => `<div class="campo"><span>nota ${f.nota ?? "–"}</span><span>${esc(f.titulo)}<br><span class="mais">${esc(f.motivo)}</span></span><span></span></div>`).join("")}</div>` : ""}
     <div class="bloco"><h2>Outras notícias para trocar</h2>${(d.sugestoes || []).map((s, i) => `<div class="campo"><span>nota ${s.nota}${s.local ? " · " + esc(s.local) : ""}</span><span><a href="${esc(s.link_fonte)}" target="_blank" rel="noopener">${esc(s.titulo)}</a></span><button class="cp" data-poe="${i}" type="button">incluir</button></div>`).join("") || `<p class="mais">Sem outras.</p>`}</div>
@@ -641,6 +641,13 @@ function desenharBoletim(lista) {
   document.querySelectorAll("[data-poe]").forEach((b) => b.onclick = () => { ler(); const [s] = d.sugestoes.splice(+b.dataset.poe, 1); ms.push({ ronda_item_id: s.ronda_item_id, chapeu: "", titulo: s.titulo, titulo_fonte: s.titulo, link: "[link do blog]", link_fonte: s.link_fonte, no_blog: false, nota: s.nota, local: s.local }); salvar(); });
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const m = ms[+a.dataset.esc]; rascunho = { fonte_url: m.link_fonte, ronda_item_id: m.ronda_item_id, titulo: m.titulo }; aba = "redator"; mostrar(); });
   $("#b-links").onclick = async () => { bol = await bolApi("links", {}, { id: bol.id }); desenharBoletim(lista); };
+  if ($("#b-escrever")) $("#b-escrever").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Mandando para o Redator… (até 1 min)";
+    try { bol = await bolApi("escrever", {}, { id: bol.id }); desenharBoletim(lista); } catch (err) { alertaForm(err.message); e.target.disabled = false; e.target.textContent = "Escrever as matérias que faltam"; }
+  };
+  document.querySelectorAll("[data-mat]").forEach((a) => a.onclick = (e) => { e.preventDefault(); aba = "redator"; desenharMenu(); $("#filtros").hidden = true; acompanhar(Number(a.dataset.mat)); });
+  // situação de cada matéria (pronta ou ainda escrevendo)
+  (async () => { try { const ls = await red("lista"); document.querySelectorAll("[data-st]").forEach((el) => { const p = ls.find((x) => x.id == el.dataset.st); if (p) el.textContent = p.status === "pronta" ? "· pronta para ler" : p.status === "erro" ? "· deu erro" : "· escrevendo…"; }); } catch {} })();
   $("#b-copiar").onclick = async (e) => { try { await navigator.clipboard.writeText(bol.texto); e.target.textContent = "Copiado! Cole na comunidade"; } catch { e.target.textContent = "Não copiou: selecione o texto abaixo"; } };
   $("#b-outros").onchange = async (e) => { const r = await fetch(`${API_BOL}?${new URLSearchParams({ acao: "ver", id: e.target.value })}`, { headers: { "x-chave": chave } }); const j = await r.json(); if (j && j.id) { bol = j; desenharBoletim(lista); } };
 }
