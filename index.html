@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796752386";
+const VERSAO_APP = "1796752597";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -241,7 +241,7 @@ async function carregarNovidades() {
       <div class="nota n${it.nota ?? ""}">${it.nota ?? "–"}</div>
       <div>
         <a class="tit" href="${esc(it.url)}" target="_blank" rel="noopener">${it.plantao ? "🚨 " : ""}${esc(it.titulo)}</a>
-        <div class="meta"><span>${esc(dominio(it.url))}</span><span>${esc(it.ronda_agentes?.nome)}</span>${it.local ? `<span>${esc(it.local)}</span>` : ""}${it.tema ? `<span class="tag">${esc(NOME_TEMA[it.tema] || it.tema)}</span>` : ""}${it.em_alta ? `<span class="selo s-alta">em alta no Google: ${esc(it.em_alta)}</span>` : ""}${it.oportunidade ? `<span class="selo s-oport">oportunidade · só ${it.cobertura} veículo${it.cobertura > 1 ? "s" : ""}</span>` : it.cobertura > 1 ? `<span class="selo s-cob">${it.cobertura} veículos</span>` : ""}<span>${hora(it.publicado_em || it.achado_em)}</span>${it.no_blog ? `<a class="selo s-cob" href="${esc(it.no_blog)}" target="_blank" rel="noopener">✓ já no blog</a>` : ""}${(it.news_nota ?? 0) >= 8 && it.news_edicao && it.news_edicao !== "nao-entra" ? `<span class="selo s-alta">📰 newsletter ${["estado-todo", "nacional", "mundo"].includes(it.news_edicao) ? "sexta" : "terça"}: ${esc(NOME_NEWS[it.news_edicao] || it.news_edicao)}</span>` : ""}</div>
+        <div class="meta"><span>${esc(dominio(it.url))}</span><span>${esc(it.ronda_agentes?.nome)}</span>${it.local ? `<span>${esc(it.local)}</span>` : ""}${it.tema ? `<span class="tag">${esc(NOME_TEMA[it.tema] || it.tema)}</span>` : ""}${it.historia_desde ? `<span class="selo" style="background:#fde8e6;color:#8a1c12">🕓 história desde ${new Date(it.historia_desde).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>` : ""}${it.em_alta ? `<span class="selo s-alta">em alta no Google: ${esc(it.em_alta)}</span>` : ""}${it.oportunidade ? `<span class="selo s-oport">oportunidade · só ${it.cobertura} veículo${it.cobertura > 1 ? "s" : ""}</span>` : it.cobertura > 1 ? `<span class="selo s-cob">${it.cobertura} veículos</span>` : ""}<span>${hora(it.publicado_em || it.achado_em)}</span>${it.no_blog ? `<a class="selo s-cob" href="${esc(it.no_blog)}" target="_blank" rel="noopener">✓ já no blog</a>` : ""}${(it.news_nota ?? 0) >= 8 && it.news_edicao && it.news_edicao !== "nao-entra" ? `<span class="selo s-alta">📰 newsletter ${["estado-todo", "nacional", "mundo"].includes(it.news_edicao) ? "sexta" : "terça"}: ${esc(NOME_NEWS[it.news_edicao] || it.news_edicao)}</span>` : ""}</div>
         ${it.motivo ? `<div class="mot">${esc(it.motivo)}</div>` : ""}
         ${outros.length ? `<div class="mais">também em: ${outros.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(dominio(o.url))}</a>`).join(", ")}</div>` : ""}
         <div class="acoes">
