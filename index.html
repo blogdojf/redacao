@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796730580";
+const VERSAO_APP = "1796732053";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1267,7 +1267,8 @@ function mostrarRedes(p) {
       <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div>
       ${(r.palavras_chave || []).length ? `<div class="campo"><span>Palavras-chave</span><span>${esc(r.palavras_chave.join(" · "))}</span>${cp(r.palavras_chave.join(", "))}</div>` : ""}</div>
     ${blocoLembretes(p)}
-    <div class="bloco" id="artes"><h2>Artes nos templates</h2>
+    <div class="bloco" style="padding:10px 14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="so-legendas" ${localStorage.getItem("so_legendas") === "1" ? "checked" : ""} style="width:22px;height:22px;flex:none"> Só as legendas: vou usar a arte da Onze (esconde as artes dos templates)</label></div>
+    <div class="bloco" id="artes" ${localStorage.getItem("so_legendas") === "1" ? "hidden" : ""}><h2>Artes nos templates</h2>
       <form class="form" id="fa" style="max-width:none">
         <label>Etiqueta em cima da manchete<input id="a-chapeu" value="" placeholder="Blog do JF (deixe vazio) ou escreva outra, ex.: ${esc(r.card?.chapeu || "Política")}"></label>
         <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
@@ -1308,7 +1309,12 @@ function mostrarRedes(p) {
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
   document.querySelectorAll("[data-postar]").forEach((b) => b.onclick = async () => {
     const leg = b.dataset.leg || "";
-    if (!artesGeradas) { $("#artes").scrollIntoView({ behavior: "smooth" }); alertaForm("Gere as artes primeiro (em \"Artes nos templates\") e depois toque em Postar."); return; }
+    // sem arte nossa (modo só legendas, ou arte da Onze): copia a legenda e o JF cola no app com a arte que quiser
+    if (!artesGeradas) {
+      if (localStorage.getItem("so_legendas") !== "1") { $("#artes").scrollIntoView({ behavior: "smooth" }); alertaForm("Gere as artes primeiro (em \"Artes nos templates\") ou marque \"Só as legendas\" para usar a arte da Onze."); return; }
+      try { await navigator.clipboard.writeText(leg); b.textContent = leg ? "Legenda copiada: cole no app com a arte da Onze" : "Nada para copiar"; } catch { b.textContent = "Não copiou: use o botão Copiar"; }
+      return;
+    }
     const a = artesGeradas.find((x) => x.formato === b.dataset.postar) || artesGeradas[0];
     if (leg) { try { await navigator.clipboard.writeText(leg); } catch {} }
     try {
@@ -1317,6 +1323,7 @@ function mostrarRedes(p) {
     } catch { b.textContent = leg ? "Legenda copiada" : "Cancelado"; }
   });
   ligarLembretes(p);
+  $("#so-legendas").onchange = (e) => { localStorage.setItem("so_legendas", e.target.checked ? "1" : "0"); $("#artes").hidden = e.target.checked; };
   let arq = null;
   $("#a-buscar").onclick = () => buscarFotosUI($("#a-fotos"), { texto: `${r.card?.titulo || ""}
 ${ig.legenda || ""}` }, (f) => {
