@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796732053";
+const VERSAO_APP = "1796733868";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1189,10 +1189,10 @@ async function pacoteDaMateria(p) {
     box.innerHTML = `<b>O pacote completo das redes está sendo feito</b> (uns 2 minutos). <div class="acoes"><button class="b" type="button" id="pac-abrir">Acompanhar</button></div>`;
     $("#pac-abrir").onclick = () => abrir(s.pacote_id);
   } else if (s.publicada) {
-    box.innerHTML = `<b>A matéria já está no blog</b>, e o pacote completo das redes começa sozinho em até 5 minutos. Se não quiser esperar: <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer o pacote agora</button></div>`;
+    box.innerHTML = `<b>A matéria já está no blog.</b> Vai postar nas redes? O pacote completo (legenda de cada rede, horários, roteiros, artes e lembretes) sai em uns 2 minutos. <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer o pacote das redes</button></div>`;
     $("#pac-gerar").onclick = async (e) => { e.target.disabled = true; try { const { id } = await red("redes", {}, { pedido_id: p.id, titulo_idx: 0, fonte_url: s.link_blog, link_blog: s.link_blog }); abrir(id); } catch (err) { alertaForm(err.message); e.target.disabled = false; } };
   } else {
-    box.innerHTML = `Abaixo, só a chamada curta. <b>O pacote completo</b> (legenda de cada rede, horários, roteiros, artes e lembretes) sai sozinho uns 5 minutos depois que você publicar no blog, com aviso no celular. Ou faça agora: <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer o pacote das redes agora</button></div>`;
+    box.innerHTML = `Abaixo, só a chamada curta. <b>O pacote completo</b> (legenda de cada rede, horários, roteiros, artes e lembretes) sai quando você pedir, em uns 2 minutos. O melhor é pedir depois de publicar, para as legendas já saírem com o link do blog. <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer o pacote das redes</button></div>`;
     $("#pac-gerar").onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
   }
 }
