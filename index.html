@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796751578";
+const VERSAO_APP = "1796751938";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -487,7 +487,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -507,7 +507,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -827,7 +827,7 @@ async function edicaoNewsletter(cod, refazer = false) {
 
 // ---------- Alertas ----------
 const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"]];
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados e no Senado, com o voto de cada parlamentar de SP"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
@@ -843,6 +843,41 @@ async function telaAlertas() {
     try { await api("alertas_tipos", {}, { tipos }); $("#al-msg").textContent = "Salvo. Vale a partir da próxima rodada (até 15 min)."; } catch (e) { $("#al-msg").textContent = "Não salvou: " + e.message; }
   });
   $("#main").querySelectorAll("[data-alesc]").forEach((b) => b.onclick = () => { const i = d.itens.find((x) => x.id == b.dataset.alesc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+}
+
+// ---------- Votações (pedido do JF, 08/12/2026): como votou a bancada de SP ----------
+const API_VOT = API.replace("ronda-api", "votacoes");
+async function votApi(acao, params = {}) {
+  const r = await fetch(`${API_VOT}?${new URLSearchParams({ acao, ...params })}`, { headers: { "x-chave": chave } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
+}
+const ORDEM_VOTO = ["Sim", "Não", "Abstenção", "Obstrução", "Não votou", "Ausente", "Art. 17 (presidente)"];
+function textoVotacao(v) {
+  const NL = String.fromCharCode(10), casa = v.casa === "camara" ? "Câmara dos Deputados" : "Senado";
+  const grupos = ORDEM_VOTO.map((k) => [k, v.votos_sp.filter((x) => x.voto === k)]).filter(([, l]) => l.length);
+  return [`*${v.titulo || v.proposicao}*`, `${casa} · ${v.proposicao} · ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}`, v.o_que_muda, "",
+    `Como votou a bancada de São Paulo:`, ...grupos.map(([k, l]) => `${NL}*${k} (${l.length}):* ${l.map((x) => `${x.nome} (${x.partido})`).join(", ")}`),
+    "", `Fonte: ${casa}${v.link ? " · " + v.link : ""}`].join(NL);
+}
+async function telaVotacoes(todas = false) {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo as votações…</div></div>`;
+  const d = await votApi("lista", todas ? { todas: "1" } : {});
+  const cor = { "Sim": "#1f7a3a", "Não": "#b3261e", "Ausente": "#6b7780", "Não votou": "#6b7780" };
+  $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b ${todas ? "" : "on"}" type="button" id="vot-merito">Só as de mérito</button><button class="b ${todas ? "on" : ""}" type="button" id="vot-todas">Todas, com requerimentos</button>
+    <span class="mais">Câmara dos Deputados e Senado, últimos 15 dias · confere a cada 20 min e apita a votação de mérito (aba Alertas)</span></div>
+    <p class="mais" style="margin-top:0">Alesp e Câmara Municipal ainda não entram: as duas não publicam o voto de cada parlamentar em dados abertos.</p>
+    ${d.itens.length ? d.itens.map((v, k) => {
+      const grupos = ORDEM_VOTO.map((g) => [g, v.votos_sp.filter((x) => x.voto === g)]).filter(([, l]) => l.length);
+      return `<div class="bloco" style="margin-bottom:12px"><h2><span>${esc(v.titulo || v.proposicao)}</span></h2>
+        <div class="mais">${v.casa === "camara" ? "Câmara dos Deputados" : "Senado"} · ${hora(v.quando)} · ${esc(v.proposicao)} · placar ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}${v.aprovada === true ? " · aprovada" : v.aprovada === false ? " · rejeitada" : ""}${v.avisado_em ? " · 🔔 avisado" : ""}</div>
+        ${v.o_que_muda ? `<p style="margin:8px 0">${esc(v.o_que_muda)}</p>` : ""}
+        ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>Bancada de SP:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(g.toLowerCase())}</span>`).join(" · ")}</div>
+        <details><summary style="cursor:pointer;min-height:36px">Ver nome por nome</summary>${grupos.map(([g, l]) => `<p style="margin:8px 0"><b style="color:${cor[g] || "inherit"}">${esc(g)} (${l.length}):</b> ${l.map((x) => `${esc(x.nome)} <span class="mais">(${esc(x.partido)})</span>`).join(", ")}</p>`).join("")}</details>` : `<p class="mais">Votação simbólica ou secreta: sem o voto de cada um.</p>`}
+        <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">Ver na ${v.casa === "camara" ? "Câmara" : "no Senado"}</a>` : ""}</div></div>`;
+    }).join("") : `<div class="vazio">Nenhuma votação ${todas ? "" : "de mérito "}nos últimos 15 dias.</div>`}`;
+  $("#vot-merito").onclick = () => telaVotacoes(false);
+  $("#vot-todas").onclick = () => telaVotacoes(true);
+  $("#main").querySelectorAll("[data-votcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(textoVotacao(d.itens[b.dataset.votcp])); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
 }
 
 // ---------- Saiu primeiro? ----------
@@ -1357,13 +1392,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   desenharMenu();
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") { telaTradutor(); return microfones(); }
   if (aba === "buscar") { telaBuscar(); return microfones(); }
+  if (aba === "votacoes") return telaVotacoes().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir as votações (${esc(e.message)}).</div>`; });
   if (aba === "politica") return telaPolitica().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a política do dia (${esc(e.message)}).</div>`; });
   if (aba === "newsletter") return telaNewsletter().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a newsletter (${esc(e.message)}).</div>`; });
   if (aba === "alertas") return telaAlertas().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir os alertas (${esc(e.message)}).</div>`; });
@@ -1386,6 +1422,7 @@ async function iniciar() {
     carregarSaude();
     const h = decodeURIComponent(location.hash || "");
     if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
+    if (h === "#votacoes") { aba = "votacoes"; history.replaceState(null, "", location.pathname); }
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
     if (h.startsWith("#pedido=")) { const pid = Number(h.slice(8)); history.replaceState(null, "", location.pathname); aba = "redes"; desenharMenu(); $("#filtros").hidden = true; return acompanhar(pid); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
@@ -1395,7 +1432,7 @@ async function iniciar() {
 
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["politica", "Política do dia"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
