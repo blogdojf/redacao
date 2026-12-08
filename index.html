@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796751938";
+const VERSAO_APP = "1796752005";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -871,9 +871,9 @@ async function telaVotacoes(todas = false) {
       return `<div class="bloco" style="margin-bottom:12px"><h2><span>${esc(v.titulo || v.proposicao)}</span></h2>
         <div class="mais">${v.casa === "camara" ? "Câmara dos Deputados" : "Senado"} · ${hora(v.quando)} · ${esc(v.proposicao)} · placar ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}${v.aprovada === true ? " · aprovada" : v.aprovada === false ? " · rejeitada" : ""}${v.avisado_em ? " · 🔔 avisado" : ""}</div>
         ${v.o_que_muda ? `<p style="margin:8px 0">${esc(v.o_que_muda)}</p>` : ""}
-        ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>Bancada de SP:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(g.toLowerCase())}</span>`).join(" · ")}</div>
+        ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>Bancada de SP:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(l.length > 1 && g === "Ausente" ? "ausentes" : l.length > 1 && g === "Abstenção" ? "abstenções" : g.toLowerCase())}</span>`).join(" · ")}</div>
         <details><summary style="cursor:pointer;min-height:36px">Ver nome por nome</summary>${grupos.map(([g, l]) => `<p style="margin:8px 0"><b style="color:${cor[g] || "inherit"}">${esc(g)} (${l.length}):</b> ${l.map((x) => `${esc(x.nome)} <span class="mais">(${esc(x.partido)})</span>`).join(", ")}</p>`).join("")}</details>` : `<p class="mais">Votação simbólica ou secreta: sem o voto de cada um.</p>`}
-        <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">Ver na ${v.casa === "camara" ? "Câmara" : "no Senado"}</a>` : ""}</div></div>`;
+        <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">${v.casa === "camara" ? "Ver na Câmara" : "Ver no Senado"}</a>` : ""}</div></div>`;
     }).join("") : `<div class="vazio">Nenhuma votação ${todas ? "" : "de mérito "}nos últimos 15 dias.</div>`}`;
   $("#vot-merito").onclick = () => telaVotacoes(false);
   $("#vot-todas").onclick = () => telaVotacoes(true);
