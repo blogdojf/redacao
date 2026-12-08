@@ -146,13 +146,21 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796729589";
-// No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
-if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
-  fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
-    if (v.versao && v.versao !== VERSAO_APP) { sessionStorage.setItem("atualizou", "1"); await fetch("./", { cache: "reload" }); location.reload(); }
-  }).catch(() => {});
+const VERSAO_APP = "1796730580";
+// No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
+// 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
+async function conferirVersao() {
+  if (!VERSAO_APP) return;
+  try {
+    const v = await (await fetch("versao.json", { cache: "no-store" })).json();
+    // sessionStorage guarda para qual versão já recarregou, para não entrar em laço se o cache insistir
+    if (v.versao && v.versao !== VERSAO_APP && sessionStorage.getItem("atualizou") !== v.versao) {
+      sessionStorage.setItem("atualizou", v.versao); await fetch("./", { cache: "reload" }); location.reload();
+    }
+  } catch {}
 }
+conferirVersao();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") conferirVersao(); });
 const CHAVE_EMBUTIDA = "__RONDA_CHAVE__";
 const TEMAS = ["poder_publico","seguranca","servico","transporte","saude","educacao","concursos","agro","esporte","cultura","clima","economia","outros"];
 const NOME_TEMA = {poder_publico:"poder público",seguranca:"segurança",servico:"serviço",transporte:"transporte",saude:"saúde",educacao:"educação",concursos:"concursos",agro:"agro",esporte:"esporte",cultura:"cultura",clima:"clima",economia:"economia",outros:"outros"};
@@ -520,7 +528,7 @@ function mostrarResultado(p) {
     ${r.a_apurar?.length ? `<div class="bloco"><h2>A apurar</h2><ul>${r.a_apurar.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="bloco"><h2>SEO</h2>${[["Palavra-chave", seo.palavra_chave], ["Título SEO", seo.titulo_seo], ["Slug", seo.slug], ["Meta descrição", seo.meta_descricao], ["Tags", (seo.tags || []).join(", ")]]
       .map(([k, v]) => `<div class="campo"><span>${k}</span><span>${esc(v)}</span>${cp(v || "")}</div>`).join("")}</div>
-    <div class="bloco"><h2>Redes</h2><div class="campo"><span>Boletim do WhatsApp</span><span>${esc(r.redes?.chamada_whatsapp)}</span>${cp(r.redes?.chamada_whatsapp || "")}</div>
+    <div class="bloco" id="redes-mat"><h2>Redes</h2>${ehMateria ? `<div id="pacote-redes" class="sug" style="margin-bottom:10px">Procurando o pacote completo das redes…</div>` : ""}<div class="campo"><span>Boletim do WhatsApp</span><span>${esc(r.redes?.chamada_whatsapp)}</span>${cp(r.redes?.chamada_whatsapp || "")}</div>
       <div class="campo"><span>Legenda curta</span><span>${esc(r.redes?.legenda_curta)}</span>${cp(r.redes?.legenda_curta || "")}</div></div>
     ${r.mudancas?.length ? `<div class="bloco"><h2>O que mudou</h2>${r.mudancas.map((m) => `<div class="campo"><span>${esc(m.agente)}</span><span><s>${esc(m.antes)}</s><br>${esc(m.depois)}</span><span></span></div>`).join("")}</div>` : ""}
     ${a?.fatos?.length ? `<details class="bloco"><summary><b>Fatos conferidos na fonte oficial (${a.fatos.filter((f) => f.situacao === "confirmado").length} confirmados, ${a.fatos.filter((f) => f.situacao === "divergente").length} divergentes)</b></summary>
@@ -528,6 +536,7 @@ function mostrarResultado(p) {
   </div>`;
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
   const ir = $("#ir-redes"); if (ir) ir.onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
+  if (ehMateria) pacoteDaMateria(p);
   if (ehMateria && $("#ff")) ligarFotos({ pedido_id: p.id });
   if (ehMateria) ligarReescrever(p);
 }
@@ -1166,6 +1175,27 @@ async function telaRedes() {
 const roteiroHtml = (rt) => `<table class="stack"><thead><tr><th>Tempo</th><th>Fala</th><th>Na tela</th></tr></thead><tbody>${(rt || []).map((b) => `<tr><td class="n">${esc(b.tempo)}</td><td>${esc(b.fala)}</td><td>${esc(b.tela)}</td></tr>`).join("")}</tbody></table>`;
 const roteiroTexto = (rt) => (rt || []).map((b) => `[${b.tempo}] ${b.fala}\n   (tela: ${b.tela})`).join("\n");
 const hashtags = (h) => (h || []).map((x) => (x.startsWith("#") ? x : "#" + x)).join(" ");
+
+// A matéria e o seu pacote completo das redes (legendas de todas as redes, horários, roteiros, artes e lembretes)
+async function pacoteDaMateria(p) {
+  const box = $("#pacote-redes"); if (!box) return;
+  let s; try { s = await red("redes_da_materia", { id: p.id }); } catch { box.textContent = "Não consegui procurar o pacote das redes agora."; return; }
+  if (!$("#pacote-redes")) return;
+  const abrir = (id) => { acompanhando = null; aba = "redes"; desenharMenu(); acompanhar(id); };
+  if (s.pacote_id && s.status === "pronta") {
+    box.innerHTML = `<b>Pacote completo das redes pronto:</b> legenda de cada rede, horário de cada uma, roteiros, as 6 artes e os lembretes. <div class="acoes"><button class="b on" type="button" id="pac-abrir">Abrir o pacote das redes</button></div>`;
+    $("#pac-abrir").onclick = () => abrir(s.pacote_id);
+  } else if (s.pacote_id) {
+    box.innerHTML = `<b>O pacote completo das redes está sendo feito</b> (uns 2 minutos). <div class="acoes"><button class="b" type="button" id="pac-abrir">Acompanhar</button></div>`;
+    $("#pac-abrir").onclick = () => abrir(s.pacote_id);
+  } else if (s.publicada) {
+    box.innerHTML = `<b>A matéria já está no blog</b>, e o pacote completo das redes começa sozinho em até 5 minutos. Se não quiser esperar: <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer o pacote agora</button></div>`;
+    $("#pac-gerar").onclick = async (e) => { e.target.disabled = true; try { const { id } = await red("redes", {}, { pedido_id: p.id, titulo_idx: 0, fonte_url: s.link_blog, link_blog: s.link_blog }); abrir(id); } catch (err) { alertaForm(err.message); e.target.disabled = false; } };
+  } else {
+    box.innerHTML = `Abaixo, só a chamada curta. <b>O pacote completo</b> (legenda de cada rede, horários, roteiros, artes e lembretes) sai sozinho uns 5 minutos depois que você publicar no blog, com aviso no celular. Ou faça agora: <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer o pacote das redes agora</button></div>`;
+    $("#pac-gerar").onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
+  }
+}
 
 // Lembretes de postagem: o celular apita (ntfy) 10 min antes do horário de cada rede
 const REDES_LEMB = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["shorts", "YouTube Shorts"], ["facebook", "Facebook"], ["x", "X"]];
