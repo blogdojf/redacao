@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796756328";
+const VERSAO_APP = "1796763368";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -614,6 +614,28 @@ async function bolApi(acao, params = {}, corpo) {
   if (!r.ok) throw new Error(j.erro || r.status);
   return j;
 }
+
+// Plantão JF para copiar e colar na comunidade (pedido do JF, 08/12/2026), no modelo do "Modelos WhatsApp - Blog do JF.txt"
+function textoPlantao(i, atualizacao) {
+  const NL = String.fromCharCode(10), h = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+  const resumo = String(i.resumo || "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+  return [atualizacao ? "🚨 *PLANTÃO JF | ATUALIZAÇÃO* 🚨" : "🚨 *PLANTÃO JF* 🚨", "", i.titulo, "", ...(i.local ? [`📍 ${i.local}`] : []), `🕐 Atualizado às ${h}`, "",
+    ...(resumo ? [resumo, ""] : []), `${atualizacao ? "" : "Mais informações em instantes "}👉 [link do blog]`, "", "_Blog do JF_"].join(NL);
+}
+async function blocoPlantao() {
+  const caixa = $("#b-plantao"); if (!caixa) return;
+  let d; try { d = await api("alertas"); } catch (e) { caixa.innerHTML = `<h2>🚨 Plantão JF</h2><p class="mais">Não consegui abrir os alertas (${esc(e.message)}).</p>`; return; }
+  const desde = Date.now() - 12 * 3600_000;
+  const lista = (d.itens || []).filter((i) => i.alertado_em && new Date(i.alertado_em).getTime() > desde).slice(0, 8);
+  caixa.innerHTML = `<h2>🚨 Plantão JF</h2><p class="mais">Os alertas que apitaram nas últimas 12 horas, já no modelo do Plantão. Troque [link do blog] pelo link da matéria e copie. Plantão é só para fato extraordinário e nunca leva patrocínio.</p>
+    ${lista.length ? lista.map((i, k) => `<div class="tit-op"><div class="mais">${hora(i.alertado_em)} · ${esc(i.plantao ? "PLANTÃO" : (i.alerta || "nota " + i.nota).toUpperCase())} · <a href="${esc(i.url)}" target="_blank" rel="noopener">fonte</a></div>
+      <textarea data-pl="${k}" rows="10" style="width:100%;font:14px/1.5 Inter;margin-top:4px">${esc(textoPlantao(i, false))}</textarea>
+      <div class="acoes"><button class="b on" type="button" data-plcp="${k}">Copiar Plantão</button><button class="b" type="button" data-plat="${k}">Virar atualização</button><button class="b" type="button" data-plesc="${k}">Escrever matéria</button></div></div>`).join("")
+      : `<p class="mais">Nenhum alerta nas últimas 12 horas.</p>`}`;
+  caixa.querySelectorAll("[data-plcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(caixa.querySelector(`[data-pl="${b.dataset.plcp}"]`).value); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+  caixa.querySelectorAll("[data-plat]").forEach((b) => b.onclick = () => { caixa.querySelector(`[data-pl="${b.dataset.plat}"]`).value = textoPlantao(lista[b.dataset.plat], true); });
+  caixa.querySelectorAll("[data-plesc]").forEach((b) => b.onclick = () => { const i = lista[b.dataset.plesc]; rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+}
 async function telaBoletim() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo o boletim…</div></div>`;
   const [lista, ultimo] = await Promise.all([bolApi("lista"), bolApi("ultimo")]);
@@ -642,8 +664,10 @@ function desenharBoletim(lista) {
         <div class="acoes"><button class="cp" data-sobe="${i}" type="button">subir</button><button class="cp" data-desce="${i}" type="button">descer</button><button class="cp" data-tira="${i}" type="button">tirar</button></div></div>`).join("")}</div>
     ${(d.fora || []).length ? `<div class="bloco"><h2>Ficaram de fora (nota 8+)</h2><p class="mais">Todo link do boletim foi aberto antes pelo sistema: se está aqui, o Redator consegue ler. Estas ficaram de fora:</p>${d.fora.map((f) => `<div class="campo"><span>nota ${f.nota ?? "–"}</span><span>${esc(f.titulo)}<br><span class="mais">${esc(f.motivo)}</span></span><span></span></div>`).join("")}</div>` : ""}
     <div class="bloco"><h2>Outras notícias para trocar</h2>${(d.sugestoes || []).map((s, i) => `<div class="campo"><span>nota ${s.nota}${s.local ? " · " + esc(s.local) : ""}</span><span><a href="${esc(s.link_fonte)}" target="_blank" rel="noopener">${esc(s.titulo)}</a></span><button class="cp" data-poe="${i}" type="button">incluir</button></div>`).join("") || `<p class="mais">Sem outras.</p>`}</div>
-    <div class="bloco"><h2>Como vai ficar</h2><pre id="b-texto" style="white-space:pre-wrap;font:14px/1.55 Inter;margin:0">${esc(bol.texto)}</pre></div></div>`;
+    <div class="bloco"><h2>Como vai ficar</h2><pre id="b-texto" style="white-space:pre-wrap;font:14px/1.55 Inter;margin:0">${esc(bol.texto)}</pre></div>
+    <div class="bloco" id="b-plantao"><h2>🚨 Plantão JF</h2><p class="mais">Carregando os alertas das últimas 12 horas…</p></div></div>`;
   ligarGerar();
+  blocoPlantao();
   const ler = () => { ms.forEach((m, i) => { m.chapeu = $(`[data-ch="${i}"]`).value; m.titulo = $(`[data-ti="${i}"]`).value; }); d.tempo = $("#b-tempo").value; d.transito = $("#b-transito").value; d.oferecimento = $("#b-ofer").value; };
   const salvar = async () => { ler(); bol = await bolApi("salvar", {}, { id: bol.id, dados: d }); desenharBoletim(lista); };
   let t; document.querySelectorAll("#main input").forEach((el) => el.oninput = () => { clearTimeout(t); t = setTimeout(salvar, 1200); });
