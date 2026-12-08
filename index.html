@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796756028";
+const VERSAO_APP = "1796756328";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -896,7 +896,7 @@ async function telaCidades(verDuvidas = false) {
   const duv = verDuvidas ? await cidApi("duvidas") : null;
   const item = (x, dia) => `<div class="bloco" style="margin-bottom:10px"><h2><span>${x.tipo === "aniversario" ? "🎂 " + esc(x.nome) + (x.anos ? ` · ${x.anos} anos` : "") : "⛪ " + esc(x.nome) + " · " + esc(x.padroeiro)}</span></h2>
       <div class="mais">${x.tipo === "aniversario" ? `aniversário${x.aniv_tipo ? " (" + esc(x.aniv_tipo) + ")" : ""}` : "dia do padroeiro"}${x.fonte ? ` · <a href="${esc(x.fonte)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}${x.duvida && !x.conferido ? ` · <b style="color:#8a1c12">conferir: ${esc(x.duvida)}</b>` : ""}</div>
-      ${x.post ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(x.post)}</p><div class="acoes"><button class="b on" type="button" data-cidcp="${esc(x.post)}">Copiar post</button></div>` : `<div class="acoes" style="margin-top:6px"><button class="b" type="button" data-cidesc="${dia}">Escrever os posts deste dia</button></div>`}</div>`;
+      ${x.post ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(x.post)}</p><div class="acoes"><button class="b on" type="button" data-cidcp="${esc(x.post)}">Copiar post</button></div>` : ""}</div>`;
   $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.total} cidades na agenda · às 6h50 o celular apita com as cidades do dia e os posts prontos.
       ${d.com_duvida ? `<button class="b" type="button" id="cid-duv">${verDuvidas ? "Esconder" : "Ver"} as ${d.com_duvida} cidades para conferir</button>` : ""}</p>
     ${duv ? `<div class="bloco" style="margin-bottom:14px"><h2>Cidades para conferir</h2><p class="mais">As fontes não bateram ou faltou dado. Corrija e salve: a cidade fica marcada como conferida.</p>
@@ -907,7 +907,8 @@ async function telaCidades(verDuvidas = false) {
         <label style="flex:1;min-width:180px">Padroeiro<input name="padr" value="${esc(c.padroeiro || "")}"></label>
         <label>Dia do padroeiro<input name="pdia" value="${c.padr_dia ? c.padr_dia + "/" + c.padr_mes : ""}" placeholder="8/12" style="width:90px"></label>
         <button class="b on" style="min-height:44px">Salvar</button></form>`).join("")}</div>` : ""}
-    ${d.dias.map((dia) => `<h3 style="font:700 20px 'Barlow Condensed';margin:16px 0 8px;text-transform:capitalize">${esc(nomeDia(dia.data))}</h3>
+    ${d.dias.map((dia) => `<h3 style="font:700 20px 'Barlow Condensed';margin:16px 0 8px;text-transform:capitalize">${esc(nomeDia(dia.data))} <span class="mais" style="text-transform:none;font:400 14px Inter">${dia.itens.length} cidade(s)</span></h3>
+      ${dia.itens.some((x) => !x.post) ? `<div class="acoes" style="margin-bottom:8px"><button class="b on" type="button" data-cidesc="${dia.data}">Escrever os posts deste dia</button></div>` : ""}
       ${dia.itens.length ? dia.itens.map((x) => item(x, dia.data)).join("") : `<p class="mais">Nenhuma cidade neste dia.</p>`}`).join("")}`;
   const bd = $("#cid-duv"); if (bd) bd.onclick = () => telaCidades(!verDuvidas);
   $("#main").querySelectorAll("[data-cidcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cidcp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
