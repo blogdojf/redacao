@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796733868";
+const VERSAO_APP = "1796750894";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -500,6 +500,8 @@ function md(t) {
     return `<p>${linha(b).replace(/\n/g, "<br>")}</p>`;
   }).join("");
 }
+// crédito uma vez só: matérias antigas já trazem o "Com informações de" no fim do texto (08/12/2026)
+const credUmaVez = (r) => !!r.credito && !/com informa[çc][õo]es d/i.test(String(r.texto_md || "").slice(-600));
 const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/^###\s*/gm, "");
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
@@ -524,7 +526,7 @@ function mostrarResultado(p) {
     <div class="bloco"><h2>Títulos (escolha 1)</h2>${(r.titulos || []).map((t) => `<div class="tit-op"><small>${esc(t.tipo)}</small><b>${esc(t.titulo)}</b>${esc(t.linha_fina)}<div class="acoes">${cp(t.titulo, "Copiar título")} ${cp(t.linha_fina, "Copiar linha fina")}</div></div>`).join("")}</div>
     ${ehMateria ? blocoReescrever(p) : ""}
     ${ehMateria ? blocoFotos() : ""}
-    <div class="bloco texto"><h2>Texto ${cp(textoPuro(r.texto_md) + (r.credito ? "\n\n" + textoPuro(r.credito) : ""), "Copiar texto")}</h2>${md(r.texto_md)}${r.credito ? md(r.credito) : ""}</div>
+    <div class="bloco texto"><h2>Texto ${cp(textoPuro(r.texto_md) + (credUmaVez(r) ? "\n\n" + textoPuro(r.credito) : ""), "Copiar texto")}</h2>${md(r.texto_md)}${credUmaVez(r) ? md(r.credito) : ""}</div>
     ${r.a_apurar?.length ? `<div class="bloco"><h2>A apurar</h2><ul>${r.a_apurar.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="bloco"><h2>SEO</h2>${[["Palavra-chave", seo.palavra_chave], ["Título SEO", seo.titulo_seo], ["Slug", seo.slug], ["Meta descrição", seo.meta_descricao], ["Tags", (seo.tags || []).join(", ")]]
       .map(([k, v]) => `<div class="campo"><span>${k}</span><span>${esc(v)}</span>${cp(v || "")}</div>`).join("")}</div>
