@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796752005";
+const VERSAO_APP = "1796752386";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -827,7 +827,7 @@ async function edicaoNewsletter(cod, refazer = false) {
 
 // ---------- Alertas ----------
 const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados e no Senado, com o voto de cada parlamentar de SP"]];
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
@@ -851,12 +851,15 @@ async function votApi(acao, params = {}) {
   const r = await fetch(`${API_VOT}?${new URLSearchParams({ acao, ...params })}`, { headers: { "x-chave": chave } });
   const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
 }
-const ORDEM_VOTO = ["Sim", "Não", "Abstenção", "Obstrução", "Não votou", "Ausente", "Art. 17 (presidente)"];
+const ORDEM_VOTO = ["Sim", "Não", "Abstenção", "Obstrução", "Não votou", "Ausente", "Licenciado", "Art. 17 (presidente)"];
+const CASA_VOT = { camara: "Câmara dos Deputados", senado: "Senado", alesp: "Alesp", cmsp: "Câmara Municipal de SP" };
+const LINK_VOT = { camara: "Ver na Câmara", senado: "Ver no Senado", alesp: "Ver o painel da Alesp (PDF)", cmsp: "Ver na Câmara Municipal" };
+const BANCADA = (v) => v.casa === "camara" || v.casa === "senado" ? "Bancada de SP" : "Votos";
 function textoVotacao(v) {
-  const NL = String.fromCharCode(10), casa = v.casa === "camara" ? "Câmara dos Deputados" : "Senado";
+  const NL = String.fromCharCode(10), casa = CASA_VOT[v.casa] || v.casa;
   const grupos = ORDEM_VOTO.map((k) => [k, v.votos_sp.filter((x) => x.voto === k)]).filter(([, l]) => l.length);
   return [`*${v.titulo || v.proposicao}*`, `${casa} · ${v.proposicao} · ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}`, v.o_que_muda, "",
-    `Como votou a bancada de São Paulo:`, ...grupos.map(([k, l]) => `${NL}*${k} (${l.length}):* ${l.map((x) => `${x.nome} (${x.partido})`).join(", ")}`),
+    v.casa === "camara" || v.casa === "senado" ? `Como votou a bancada de São Paulo:` : `Como votou cada um:`, ...grupos.map(([k, l]) => `${NL}*${k} (${l.length}):* ${l.map((x) => `${x.nome} (${x.partido})`).join(", ")}`),
     "", `Fonte: ${casa}${v.link ? " · " + v.link : ""}`].join(NL);
 }
 async function telaVotacoes(todas = false) {
@@ -864,16 +867,16 @@ async function telaVotacoes(todas = false) {
   const d = await votApi("lista", todas ? { todas: "1" } : {});
   const cor = { "Sim": "#1f7a3a", "Não": "#b3261e", "Ausente": "#6b7780", "Não votou": "#6b7780" };
   $("#main").innerHTML = `<div class="acoes" style="margin-bottom:10px"><button class="b ${todas ? "" : "on"}" type="button" id="vot-merito">Só as de mérito</button><button class="b ${todas ? "on" : ""}" type="button" id="vot-todas">Todas, com requerimentos</button>
-    <span class="mais">Câmara dos Deputados e Senado, últimos 15 dias · confere a cada 20 min e apita a votação de mérito (aba Alertas)</span></div>
-    <p class="mais" style="margin-top:0">Alesp e Câmara Municipal ainda não entram: as duas não publicam o voto de cada parlamentar em dados abertos.</p>
+    <span class="mais">Câmara dos Deputados, Senado, Alesp e Câmara Municipal, últimos 15 dias · confere a cada 20 min e apita a votação de mérito (aba Alertas)</span></div>
+    <p class="mais" style="margin-top:0">Na Alesp e na Câmara Municipal, a maioria das votações é simbólica (sem o voto de cada um); aqui entram só as nominais.</p>
     ${d.itens.length ? d.itens.map((v, k) => {
       const grupos = ORDEM_VOTO.map((g) => [g, v.votos_sp.filter((x) => x.voto === g)]).filter(([, l]) => l.length);
       return `<div class="bloco" style="margin-bottom:12px"><h2><span>${esc(v.titulo || v.proposicao)}</span></h2>
-        <div class="mais">${v.casa === "camara" ? "Câmara dos Deputados" : "Senado"} · ${hora(v.quando)} · ${esc(v.proposicao)} · placar ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}${v.aprovada === true ? " · aprovada" : v.aprovada === false ? " · rejeitada" : ""}${v.avisado_em ? " · 🔔 avisado" : ""}</div>
+        <div class="mais">${esc(CASA_VOT[v.casa] || v.casa)} · ${hora(v.quando)} · ${esc(v.proposicao)} · placar ${v.placar.sim ?? 0} a ${v.placar.nao ?? 0}${v.aprovada === true ? " · aprovada" : v.aprovada === false ? " · rejeitada" : ""}${v.avisado_em ? " · 🔔 avisado" : ""}</div>
         ${v.o_que_muda ? `<p style="margin:8px 0">${esc(v.o_que_muda)}</p>` : ""}
-        ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>Bancada de SP:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(l.length > 1 && g === "Ausente" ? "ausentes" : l.length > 1 && g === "Abstenção" ? "abstenções" : g.toLowerCase())}</span>`).join(" · ")}</div>
+        ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>${BANCADA(v)}:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(l.length > 1 && g === "Ausente" ? "ausentes" : l.length > 1 && g === "Abstenção" ? "abstenções" : l.length > 1 && g === "Licenciado" ? "licenciados" : g.toLowerCase())}</span>`).join(" · ")}</div>
         <details><summary style="cursor:pointer;min-height:36px">Ver nome por nome</summary>${grupos.map(([g, l]) => `<p style="margin:8px 0"><b style="color:${cor[g] || "inherit"}">${esc(g)} (${l.length}):</b> ${l.map((x) => `${esc(x.nome)} <span class="mais">(${esc(x.partido)})</span>`).join(", ")}</p>`).join("")}</details>` : `<p class="mais">Votação simbólica ou secreta: sem o voto de cada um.</p>`}
-        <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">${v.casa === "camara" ? "Ver na Câmara" : "Ver no Senado"}</a>` : ""}</div></div>`;
+        <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">${LINK_VOT[v.casa] || "Ver a fonte"}</a>` : ""}</div></div>`;
     }).join("") : `<div class="vazio">Nenhuma votação ${todas ? "" : "de mérito "}nos últimos 15 dias.</div>`}`;
   $("#vot-merito").onclick = () => telaVotacoes(false);
   $("#vot-todas").onclick = () => telaVotacoes(true);
