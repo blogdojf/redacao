@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796766640";
+const VERSAO_APP = "1796769531";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -525,6 +525,7 @@ function mostrarResultado(p) {
       ${(c.humanizador || []).length ? `<details><summary class="mais">ver as trocas de palavras</summary>${c.humanizador.map((t) => `<div class="mais">${esc(t.de)} → ${esc(t.para)}</div>`).join("")}</details>` : ""}</div>` : ""}
     ${a?.alertas?.length ? `<div class="bloco"><h2>Antes de publicar</h2>${a.alertas.map((x) => `<div class="alerta">${esc(x)}</div>`).join("")}</div>` : ""}
     <div class="bloco"><h2>Títulos (escolha 1)</h2>${(r.titulos || []).map((t) => `<div class="tit-op"><small>${esc(t.tipo)}</small><b>${esc(t.titulo)}</b>${esc(t.linha_fina)}<div class="acoes">${cp(t.titulo, "Copiar título")} ${cp(t.linha_fina, "Copiar linha fina")}</div></div>`).join("")}</div>
+    ${ehMateria ? blocoBlog(p) : ""}
     ${ehMateria ? blocoReescrever(p) : ""}
     ${ehMateria ? blocoFotos() : ""}
     <div class="bloco texto"><h2>Texto ${cp(textoPuro(r.texto_md) + (credUmaVez(r) ? "\n\n" + semLink(r.credito) : ""), "Copiar texto")}</h2>${md(r.texto_md)}${credUmaVez(r) ? md(semLink(r.credito)) : ""}</div>
@@ -542,6 +543,7 @@ function mostrarResultado(p) {
   if (ehMateria) pacoteDaMateria(p);
   if (ehMateria && $("#ff")) ligarFotos({ pedido_id: p.id });
   if (ehMateria) ligarReescrever(p);
+  if (ehMateria) ligarBlog(p);
 }
 
 // ---------- Reescrever (matéria pronta que o JF não gostou) ----------
@@ -572,7 +574,45 @@ function ligarReescrever(p) {
 }
 
 // ---------- Fotos livres ----------
-let creditoFoto = "";
+let creditoFoto = "", fotoBlog = null;
+// Mandar para o blog como rascunho (API da agência, 08/12/2026). O sistema nunca publica: o JF abre o rascunho no painel do site e publica.
+function blocoBlog(p) {
+  const b = p.ficha?.blog, r = p.resultado || {};
+  return `<div class="bloco" id="blog-envio"><h2>Mandar para o blog</h2>
+    ${b ? `<p class="${b.status === "publicado" ? "ok" : "mais"}">${b.status === "publicado" ? `✓ Publicada: <a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a>` : `Rascunho no site${b.enviado_em ? " desde " + hora(b.enviado_em) : ""}.`}
+      ${b.url_editar ? ` <a href="${esc(b.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${b.url_previa ? ` · <a href="${esc(b.url_previa)}" target="_blank" rel="noopener">prévia</a>` : ""}
+      ${(b.avisos || []).length ? `<br>Avisos do site: ${esc(b.avisos.join("; "))}` : ""}</p>` : `<p class="mais">Cria o rascunho no painel do site com título, linha fina, texto, SEO, tags, fonte e foto. Você revisa lá e publica.</p>`}
+    <div class="form" style="max-width:none;display:grid;gap:8px">
+      <label>Título<select id="bl-tit">${(r.titulos || []).map((x, i) => `<option value="${i}">${esc(x.titulo)}</option>`).join("")}</select></label>
+      <label>Categoria<select id="bl-cat"><option value="">carregando…</option></select></label>
+      <label>Foto (link, de preferência 16:9)<input id="bl-foto" placeholder="escolha uma foto em &quot;Fotos livres&quot; abaixo ou cole o link"></label>
+      <label>Crédito da foto<input id="bl-cred" placeholder="Foto: ..."></label>
+      <label>Legenda da foto<input id="bl-leg" placeholder="opcional"></label>
+    </div>
+    <div class="acoes" style="margin-top:8px"><button class="b on" type="button" id="bl-enviar">${b && b.status !== "publicado" ? "Atualizar o rascunho no blog" : b ? "Já publicada" : "Mandar para o blog como rascunho"}</button><span class="mais" id="bl-msg"></span></div></div>`;
+}
+async function ligarBlog(p) {
+  const sel = $("#bl-cat"); if (!sel) return;
+  if (p.ficha?.blog?.status === "publicado") $("#bl-enviar").disabled = true;
+  try {
+    const cats = await red("blog_categorias");
+    const pal = `${p.resultado?.chapeu || ""} ${(p.resultado?.seo?.tags || []).join(" ")}`.toLowerCase();
+    const sug = /pol[ií]tic|c[aâ]mara|prefeit|governo|elei/.test(pal) ? "politica" : /futebol|corinthians|palmeiras|s[aã]o paulo fc|santos/.test(pal) ? "futebol" : /agro|safra|rural/.test(pal) ? "agro" : "cidades";
+    sel.innerHTML = cats.map((c) => `<option value="${c.id}" ${c.slug === sug ? "selected" : ""}>${esc(c.nome.trim())}</option>`).join("");
+  } catch (e) { sel.innerHTML = `<option value="">(não carregou: ${esc(e.message)})</option>`; }
+  $("#bl-enviar").onclick = async (ev) => {
+    const btn = ev.target, msg = $("#bl-msg");
+    const foto = $("#bl-foto").value.trim();
+    if (foto && !$("#bl-cred").value.trim()) { msg.textContent = "Ponha o crédito da foto."; return; }
+    btn.disabled = true; msg.textContent = "Mandando…";
+    try {
+      const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: Number($("#bl-tit").value), categoria_id: $("#bl-cat").value || undefined,
+        imagem: foto ? { url: foto, credito: $("#bl-cred").value.trim(), legenda: $("#bl-leg").value.trim() } : undefined });
+      msg.innerHTML = `✓ Rascunho criado no site.${res.url_editar ? ` <a href="${esc(res.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${(res.avisos || []).length ? " · Avisos: " + esc(res.avisos.join("; ")) : ""}`;
+      btn.textContent = "Atualizar o rascunho no blog"; btn.disabled = false;
+    } catch (e) { msg.textContent = "Não foi: " + e.message; btn.disabled = false; }
+  };
+}
 async function buscarFotosUI(alvo, corpo, aoEscolher) {
   alvo.innerHTML = `<div class="andamento"><div class="giro"></div><div>Procurando fotos com licença livre (Flickr e Wikimedia)…</div></div>`;
   try {
@@ -593,7 +633,8 @@ function blocoFotos(corpoInicial) {
 }
 function ligarFotos(corpoInicial, aoEscolher) {
   const ok = (f) => {
-    creditoFoto = f.credito;
+    creditoFoto = f.credito; fotoBlog = f;
+    if ($("#bl-foto")) { $("#bl-foto").value = f.url; $("#bl-cred").value = f.credito; }
     $("#ff-esc").innerHTML = `<div class="campo"><span>Foto escolhida</span><span><a href="${esc(f.pagina)}" target="_blank" rel="noopener">${esc(f.titulo)}</a><br>${esc(f.credito)}</span>${cp(f.credito, "Copiar crédito")}</div>
       <div class="campo"><span>Link da imagem</span><span style="overflow-wrap:anywhere">${esc(f.url)}</span>${cp(f.url, "Copiar link")}</div>`;
     $("#ff-esc").querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
