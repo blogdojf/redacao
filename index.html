@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796728521";
+const VERSAO_APP = "1796729194";
 // No celular: se saiu versão nova, atualiza sozinho (uma vez por abertura)
 if (VERSAO_APP && !sessionStorage.getItem("atualizou")) {
   fetch("versao.json", { cache: "no-store" }).then((r) => r.json()).then(async (v) => {
@@ -628,6 +628,7 @@ function desenharBoletim(lista) {
         <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px"><input data-ch="${i}" value="${esc(m.chapeu || "")}" placeholder="chapéu"><input data-ti="${i}" value="${esc(m.titulo)}"></div>
         <div class="mais" style="margin-top:4px">${m.no_blog ? `✓ <a href="${esc(m.link)}" target="_blank" rel="noopener">link do blog</a>` : `sem matéria no blog · <a href="#" data-esc="${i}">escrever</a>`} · <a href="${esc(m.link_fonte)}" target="_blank" rel="noopener">fonte</a> · nota ${m.nota ?? "–"}${m.local ? " · " + esc(m.local) : ""}</div>
         <div class="acoes"><button class="cp" data-sobe="${i}" type="button">subir</button><button class="cp" data-desce="${i}" type="button">descer</button><button class="cp" data-tira="${i}" type="button">tirar</button></div></div>`).join("")}</div>
+    ${(d.fora || []).length ? `<div class="bloco"><h2>Ficaram de fora (nota 8+)</h2><p class="mais">Todo link do boletim foi aberto antes pelo sistema: se está aqui, o Redator consegue ler. Estas ficaram de fora:</p>${d.fora.map((f) => `<div class="campo"><span>nota ${f.nota ?? "–"}</span><span>${esc(f.titulo)}<br><span class="mais">${esc(f.motivo)}</span></span><span></span></div>`).join("")}</div>` : ""}
     <div class="bloco"><h2>Outras notícias para trocar</h2>${(d.sugestoes || []).map((s, i) => `<div class="campo"><span>nota ${s.nota}${s.local ? " · " + esc(s.local) : ""}</span><span><a href="${esc(s.link_fonte)}" target="_blank" rel="noopener">${esc(s.titulo)}</a></span><button class="cp" data-poe="${i}" type="button">incluir</button></div>`).join("") || `<p class="mais">Sem outras.</p>`}</div>
     <div class="bloco"><h2>Como vai ficar</h2><pre id="b-texto" style="white-space:pre-wrap;font:14px/1.55 Inter;margin:0">${esc(bol.texto)}</pre></div></div>`;
   ligarGerar();
@@ -806,8 +807,8 @@ async function edicaoNewsletter(cod, refazer = false) {
 }
 
 // ---------- Alertas ----------
-const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso"], ["mundo", "Mundo", "grande acontecimento internacional"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"]];
+const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
