@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796771705";
+const VERSAO_APP = "1796812020";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -343,6 +343,8 @@ function telaRedator() {
   document.querySelectorAll(".modo button").forEach((b) => b.onclick = () => { b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); if (b.dataset.p) pegada = b.dataset.p; });
   $("#r-sugerir").onclick = () => sugerirFormato();
   if (r.fonte_url && !r.fonte_texto) sugerirFormato();
+  // link colado ou digitado: já recomenda e aplica o formato e a pegada
+  { let ultimoLink = r.fonte_url || ""; $("#r-url").addEventListener("change", () => { const v = $("#r-url").value.trim(); if (/^https?:\/\//.test(v) && v !== ultimoLink) { ultimoLink = v; sugerirFormato(); } }); }
   $("#r-falar").onclick = (e) => gravar(e.currentTarget, async (b64, mime) => {
     const d = await red("ditar", {}, { audio_base64: b64, mime, modo: "pedido" });
     const c = d.campos || {}; const por = (id, v) => { if (v) { const el = $(id); el.value = el.value ? el.value + " " + v : v; } };
@@ -400,6 +402,8 @@ async function sugerirFormato(auto = null) {
     const usar = (f) => { escolherFormato(f); escolherPegada(s.pegada); if (!$("#r-lide").value) $("#r-lide").value = s.lide; if (!$("#r-importa").value) $("#r-importa").value = s.por_que_importa; $("#r-usar").textContent = "Usando ✓"; };
     $("#r-usar").onclick = () => usar(s.formato);
     if ($("#r-usar2")) $("#r-usar2").onclick = () => usar(s.alternativa);
+    // JF, 09/12/2026: "vá sempre pela sua recomendação" (formato e pegada); ele troca se quiser
+    if (!auto) { usar(s.formato); $("#r-usar").textContent = "Usando a recomendação ✓"; }
     // depois do microfone: aplica sozinho (respeitando formato/pegada que o JF disse) e deixa pronto para gerar
     if (auto) {
       usar(auto.formato || s.formato); if (auto.pegada) escolherPegada(auto.pegada);
