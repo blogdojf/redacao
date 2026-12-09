@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796812020";
+const VERSAO_APP = "1796821380";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -915,11 +915,11 @@ async function edicaoNewsletter(cod, refazer = false) {
 
 // ---------- Alertas ----------
 const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["curiosidade", "Curiosidades", "curiosidade que mexe com o bolso ou a rotina de muita gente ou que todo mundo vai comentar (nota 8 ou mais)"], ["bastidor", "Bastidores da política", "briga, recado, racha ou aliança entre políticos conhecidos, com os nomes (nota 8 ou mais)"], ["repercussao", "Repercussão", "caso que todo mundo comenta, com fato novo: famoso absolvido, condenado, preso, denunciado (nota 8 ou mais)"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
-  const rotulo = (i) => i.plantao ? "PLANTÃO" : i.alerta === "operacao" ? "OPERAÇÃO" : i.alerta === "transito" ? "TRÂNSITO" : i.alerta === "brasil" ? "BRASIL" : i.alerta === "mundo" ? "MUNDO" : "NOTA " + i.nota;
+  const rotulo = (i) => i.plantao ? "PLANTÃO" : i.alerta === "operacao" ? "OPERAÇÃO" : i.alerta === "curiosidade" ? "CURIOSIDADE" : i.alerta === "bastidor" ? "BASTIDOR" : i.alerta === "repercussao" ? "REPERCUSSÃO" : i.alerta === "transito" ? "TRÂNSITO" : i.alerta === "brasil" ? "BRASIL" : i.alerta === "mundo" ? "MUNDO" : "NOTA " + i.nota;
   $("#main").innerHTML = `<div class="bloco" style="margin-bottom:14px"><h2>O que apita no celular</h2>
     ${TIPOS_ALERTA.map(([k, n, x]) => `<label style="display:flex;gap:10px;align-items:start;margin:8px 0;cursor:pointer"><input type="checkbox" data-tipo="${k}" ${d.tipos.includes(k) ? "checked" : ""} style="width:22px;height:22px;margin-top:2px"><span><b>${n}</b><br><span class="mais">${x}</span></span></label>`).join("")}
     <p class="mais" id="al-msg">A IA marca o tipo de cada notícia; no máximo 3 avisos por rodada, para o celular não virar sirene.</p></div>
