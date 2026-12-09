@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796832038";
+const VERSAO_APP = "1796833737";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -223,6 +223,7 @@ async function carregarNovidades() {
   const p = { horas: $("#f-horas").value, nota_min: $("#f-nota").value };
   if ($("#f-agente").value) p.agente = $("#f-agente").value;
   if ($("#f-tema").value) p.tema = $("#f-tema").value;
+  if (secaoAba) p.secao = secaoAba;
   if ($("#f-busca").value.trim()) p.busca = $("#f-busca").value.trim();
   if (est.novos) p.so_novos = "1";
   if (est.guard) p.guardados = "1";
@@ -1540,11 +1541,10 @@ function mostrar() {
   if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
   if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
   if (aba === "historico") return telaHistorico().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o histórico (${esc(e.message)}).</div>`; });
-  // abas dos agentes de 09/12/2026: são as Novidades filtradas pelo agente
-  const agAba = AGENTE_ABA[aba];
-  if (agAba) { const ag = (agentes || []).find((x) => agAba.test(x.nome)); $("#f-agente").value = ag ? String(ag.id) : ""; filtroDeAba = true; }
-  else if (aba === "novidades" && filtroDeAba) { $("#f-agente").value = ""; filtroDeAba = false; }
-  const comoNovidades = aba === "novidades" || !!agAba;
+  // abas de 09/12/2026: Novidades filtradas pela SEÇÃO que o classificador deu (uma por notícia), não pelo agente:
+  // assim a mesma história não aparece em Bastidores e em Repercussão ao mesmo tempo
+  secaoAba = SECAO_ABA[aba] || "";
+  const comoNovidades = aba === "novidades" || !!secaoAba;
   for (const id of ["#f-horas", "#f-nota", "#f-tema", "#f-busca", "#f-novos", "#f-guard", "#f-ordem"]) $(id).hidden = !comoNovidades;
   return (comoNovidades ? carregarNovidades : aba === "agentes" ? carregarAgentes : carregarFontes)().catch((e) => {
     if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda (${esc(e.message)}). Confira a internet e tente de novo.</div>`;
@@ -1569,8 +1569,8 @@ async function iniciar() {
   } catch (e) { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda.</div>`; }
 }
 
-const AGENTE_ABA = { curiosidades: /^curiosidades/i, bastidores: /^bastidores/i, repercussao: /^repercuss/i, mundo: /^mundo$/i };
-let filtroDeAba = false;
+const SECAO_ABA = { curiosidades: "curiosidade", bastidores: "bastidor", repercussao: "repercussao", mundo: "mundo" };
+let secaoAba = "";
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
   ["pautas", "Pautas", [["novidades", "Novidades"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
