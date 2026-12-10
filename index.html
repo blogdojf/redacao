@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796910402";
+const VERSAO_APP = "1796923896";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -772,6 +772,27 @@ function ligarGerar() {
     try { bol = await bolApi("gerar", { edicao: b.dataset.gerar }); desenharBoletim(await bolApi("lista")); }
     catch (e) { alertaForm(e.message); b.disabled = false; }
   });
+}
+
+// ---------- Checklist: ronda especial (JF, 10/12/2026) ----------
+// Um assunto para cada item do checklist que ainda falta hoje, tirado da Ronda (ranking já soma o "em alta no Google"). Sem IA.
+async function telaChecklist() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Procurando um assunto para cada item…</div></div>`;
+  const d = await red("sugestoes");
+  const item = (s) => `<li><span class="nt ${s.nota >= 7 ? "f" : ""}">${s.nota}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titulo)}</a>
+    <div class="mais">${esc(s.local || "")}${s.cobertura > 1 ? ` · ${s.cobertura} veículos` : ""}${s.em_alta ? ` · em alta no Google: ${esc(s.em_alta)}` : ""} · <a href="#" data-esc="${s.id}">escrever</a></div></li>`;
+  const faltam = d.itens.filter((i) => i.feito < i.meta);
+  const bloco = (b) => {
+    const l = d.itens.filter((i) => i.bloco === b);
+    const ok = l.filter((i) => i.feito >= i.meta), nao = l.filter((i) => i.feito < i.meta);
+    return `<div class="bloco"><h2><span>${b}</span><small class="mais">${ok.length} de ${l.length}</small></h2>
+      ${nao.map((i) => `<p style="margin:12px 0 4px"><b>⬜ ${esc(i.nome)}</b>${i.meta > 1 ? ` <span class="mais">${i.feito}/${i.meta}</span>` : ""}</p>${i.sugestoes.length ? `<ol>${i.sugestoes.map(item).join("")}</ol>` : `<div class="mais">Nada forte na Ronda ainda.</div>`}`).join("")}
+      ${ok.length ? `<p class="mais" style="margin-top:10px">✅ ${ok.map((i) => esc(i.nome)).join(" · ")}</p>` : ""}</div>`;
+  };
+  $("#main").innerHTML = `<p class="mais" style="margin:0 0 12px">${d.posts} posts hoje · ${faltam.length ? `faltam ${faltam.length} itens` : "checklist completo"}. Duas sugestões por item, das notícias das últimas 20 h que ainda não estão no blog.</p>
+    <div class="rk">${["Temas", "Capital", "Estado"].map(bloco).join("")}</div>`;
+  const todas = d.itens.flatMap((i) => i.sugestoes);
+  document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const i = todas.find((x) => x.id == a.dataset.esc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
 }
 
 // ---------- Rankings ----------
@@ -1553,6 +1574,7 @@ function mostrar() {
   if (aba === "alertas") return telaAlertas().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir os alertas (${esc(e.message)}).</div>`; });
   if (aba === "boletim") return telaBoletim().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o boletim (${esc(e.message)}).</div>`; });
   if (aba === "primeiro") return telaPrimeiro().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui comparar (${esc(e.message)}).</div>`; });
+  if (aba === "checklist") return telaChecklist().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar o checklist (${esc(e.message)}).</div>`; });
   if (aba === "rankings") return telaRankings().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui montar os rankings (${esc(e.message)}).</div>`; });
   if (aba === "historico") return telaHistorico().catch((e) => { $("#main").innerHTML = `<div class="vazio">Não consegui abrir o histórico (${esc(e.message)}).</div>`; });
   // abas de 09/12/2026: Novidades filtradas pela SEÇÃO que o classificador deu (uma por notícia), não pelo agente:
@@ -1576,6 +1598,7 @@ async function iniciar() {
     if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
     if (h === "#votacoes") { aba = "votacoes"; history.replaceState(null, "", location.pathname); }
     if (h === "#cidades") { aba = "cidades"; history.replaceState(null, "", location.pathname); }
+    if (h === "#checklist") { aba = "checklist"; history.replaceState(null, "", location.pathname); }
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
     if (h.startsWith("#pedido=")) { const pid = Number(h.slice(8)); history.replaceState(null, "", location.pathname); aba = "redes"; desenharMenu(); $("#filtros").hidden = true; return acompanhar(pid); }
     if (h.startsWith("#escrever=")) { rascunho = { fonte_url: h.slice(10), titulo: "notícia do aviso de Plantão" }; aba = "redator"; history.replaceState(null, "", location.pathname); }
@@ -1587,7 +1610,7 @@ const SECAO_ABA = { curiosidades: "curiosidade", bastidores: "bastidor", repercu
 let secaoAba = "";
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["checklist", "Checklist"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
