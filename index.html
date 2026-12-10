@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796927889";
+const VERSAO_APP = "1796928450";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -546,7 +546,6 @@ function mostrarResultado(p) {
     <div class="bloco"><h2>Títulos (escolha 1)</h2>${(r.titulos || []).map((t) => `<div class="tit-op"><small>${esc(t.tipo)}</small><b>${esc(t.titulo)}</b>${esc(t.linha_fina)}<div class="acoes">${cp(t.titulo, "Copiar título")} ${cp(t.linha_fina, "Copiar linha fina")}</div></div>`).join("")}</div>
     ${ehMateria ? blocoBlog(p) : ""}
     ${ehMateria ? blocoReescrever(p) : ""}
-    ${ehMateria ? blocoFotos() : ""}
     <div class="bloco texto"><h2>Texto ${cp(textoPuro(r.texto_md) + (credUmaVez(r) ? "\n\n" + semLink(r.credito) : ""), "Copiar texto")}</h2>${md(r.texto_md)}${credUmaVez(r) ? md(semLink(r.credito)) : ""}</div>
     ${r.a_apurar?.length ? `<div class="bloco"><h2>A apurar</h2><ul>${r.a_apurar.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="bloco"><h2>SEO</h2>${[["Palavra-chave", seo.palavra_chave], ["Título SEO", seo.titulo_seo], ["Slug", seo.slug], ["Meta descrição", seo.meta_descricao], ["Tags", (seo.tags || []).join(", ")]]
@@ -560,7 +559,6 @@ function mostrarResultado(p) {
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
   const ir = $("#ir-redes"); if (ir) ir.onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
   if (ehMateria) pacoteDaMateria(p);
-  if (ehMateria && $("#ff")) ligarFotos({ pedido_id: p.id });
   if (ehMateria) ligarReescrever(p);
   if (ehMateria) ligarBlog(p);
 }
@@ -600,15 +598,12 @@ function blocoBlog(p) {
   return `<div class="bloco" id="blog-envio"><h2>Mandar para o blog</h2>
     ${b ? `<p class="${b.status === "publicado" ? "ok" : "mais"}">${b.status === "publicado" ? `✓ Publicada: <a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a>` : `Rascunho no site${b.enviado_em ? " desde " + hora(b.enviado_em) : ""}.`}
       ${b.url_editar ? ` <a href="${esc(b.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${b.url_previa ? ` · <a href="${esc(b.url_previa)}" target="_blank" rel="noopener">prévia</a>` : ""}
-      ${(b.avisos || []).length ? `<br>Avisos do site: ${esc(b.avisos.join("; "))}` : ""}</p>` : `<p class="mais">Cria o rascunho no painel do site com título, linha fina, texto, SEO, tags, fonte e foto. Você revisa lá e publica.</p>`}
+      ${(b.avisos || []).length ? `<br>Avisos do site: ${esc(b.avisos.join("; "))}` : ""}</p>` : `<p class="mais">Cria o rascunho no painel do site com título, linha fina, texto, SEO, tags e fonte. A foto você põe lá no site. Você revisa lá e publica.</p>`}
     <div class="form" style="max-width:none;display:grid;gap:8px">
-      <p class="mais" id="bl-sug" style="margin:0">${p.ficha?.blog_sugestao ? "✓ Título, categoria e foto escolhidos pelo sistema" + (p.ficha.blog_sugestao.por_que ? ": " + esc(p.ficha.blog_sugestao.por_que) : "") + ". Troque se quiser." : "O sistema está escolhendo o melhor título, a categoria e a foto…"}</p>
+      <p class="mais" id="bl-sug" style="margin:0">${p.ficha?.blog_sugestao ? "✓ Título e categoria escolhidos pelo sistema" + (p.ficha.blog_sugestao.por_que ? ": " + esc(p.ficha.blog_sugestao.por_que) : "") + ". Troque se quiser." : "O sistema está escolhendo o título e a categoria…"}</p>
       <label>Título (vai no site como "CHAPÉU: título")<select id="bl-tit" autocomplete="off">${(r.titulos || []).map((x, i) => `<option value="${i}" ${i === (p.ficha?.blog_sugestao?.titulo_idx ?? 0) ? "selected" : ""}>${i === 0 ? "⭐ do editor de título: " : ""}${esc(r.chapeu ? `${r.chapeu}: ` : "")}${esc(x.titulo)}</option>`).join("")}</select></label>
       <div class="sug" id="bl-lf" style="margin:0"><b>Linha fina:</b> ${esc(r.titulos?.[p.ficha?.blog_sugestao?.titulo_idx ?? 0]?.linha_fina || "")}</div>
       <label>Categoria<select id="bl-cat"><option value="">carregando…</option></select></label>
-      <label>Foto (link, de preferência 16:9)<input id="bl-foto" placeholder="escolha uma foto em &quot;Fotos livres&quot; abaixo ou cole o link"></label>
-      <label>Crédito da foto<input id="bl-cred" placeholder="Foto: ..."></label>
-      <label>Legenda da foto<input id="bl-leg" placeholder="opcional"></label>
     </div>
     <div class="acoes" style="margin-top:8px"><button class="b on" type="button" id="bl-enviar">${b && b.status !== "publicado" ? "Atualizar o rascunho no blog" : b ? "Já publicada" : "Mandar para o blog como rascunho"}</button><span class="mais" id="bl-msg"></span></div></div>`;
 }
@@ -625,14 +620,13 @@ async function ligarBlog(p) {
   const aplicar = (s) => {
     if (!s) return;
     $("#bl-tit").value = String(s.titulo_idx ?? 0); $("#bl-tit").onchange();
-    if (s.foto && !$("#bl-foto").value) { $("#bl-foto").value = s.foto.url; $("#bl-cred").value = s.foto.credito || ""; $("#bl-leg").value = s.foto.legenda || ""; }
   };
   aplicar(sug);
   if (!sug && !p.ficha?.blog) {
     red("sugerir_blog", {}, { pedido_id: p.id }).then((s) => {
       sug = s; aplicar(s);
       if (s.categoria_id && [...sel.options].some((o) => o.value == s.categoria_id)) sel.value = String(s.categoria_id);
-      $("#bl-sug").textContent = "✓ Título, categoria e foto escolhidos pelo sistema" + (s.por_que ? ": " + s.por_que : "") + ". Troque se quiser." + (s.foto ? "" : " Não achei foto livre boa: escolha em Fotos livres ou cole um link.");
+      $("#bl-sug").textContent = "✓ Título e categoria escolhidos pelo sistema" + (s.por_que ? ": " + s.por_que : "") + ". Troque se quiser.";
     }).catch((e) => { $("#bl-sug").textContent = "Não consegui escolher sozinho (" + e.message + "). Escolha abaixo."; });
   }
   try {
@@ -644,12 +638,9 @@ async function ligarBlog(p) {
   } catch (e) { sel.innerHTML = `<option value="">(não carregou: ${esc(e.message)})</option>`; }
   $("#bl-enviar").onclick = async (ev) => {
     const btn = ev.target, msg = $("#bl-msg");
-    const foto = $("#bl-foto").value.trim();
-    if (foto && !$("#bl-cred").value.trim()) { msg.textContent = "Ponha o crédito da foto."; return; }
     btn.disabled = true; msg.textContent = "Mandando…";
     try {
-      const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: mexeuTitulo ? Number($("#bl-tit").value) : Number(sug?.titulo_idx ?? 0), categoria_id: $("#bl-cat").value || undefined,
-        imagem: foto ? { url: foto, credito: $("#bl-cred").value.trim(), legenda: $("#bl-leg").value.trim() } : undefined });
+      const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: mexeuTitulo ? Number($("#bl-tit").value) : Number(sug?.titulo_idx ?? 0), categoria_id: $("#bl-cat").value || undefined });
       msg.innerHTML = `✓ Rascunho criado no site.${res.url_editar ? ` <a href="${esc(res.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${(res.avisos || []).length ? " · Avisos: " + esc(res.avisos.join("; ")) : ""}`;
       btn.textContent = "Atualizar o rascunho no blog"; btn.disabled = false;
     } catch (e) { msg.textContent = "Não foi: " + e.message; btn.disabled = false; }
