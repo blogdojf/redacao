@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796923896";
+const VERSAO_APP = "1796924051";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -776,11 +776,11 @@ function ligarGerar() {
 
 // ---------- Checklist: ronda especial (JF, 10/12/2026) ----------
 // Um assunto para cada item do checklist que ainda falta hoje, tirado da Ronda (ranking já soma o "em alta no Google"). Sem IA.
-async function telaChecklist() {
+async function telaChecklist(tirar) {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Procurando um assunto para cada item…</div></div>`;
-  const d = await red("sugestoes");
+  const d = await red("sugestoes", tirar ? { tirar } : {});
   const item = (s) => `<li><span class="nt ${s.nota >= 7 ? "f" : ""}">${s.nota}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titulo)}</a>
-    <div class="mais">${esc(s.local || "")}${s.cobertura > 1 ? ` · ${s.cobertura} veículos` : ""}${s.em_alta ? ` · em alta no Google: ${esc(s.em_alta)}` : ""} · <a href="#" data-esc="${s.id}">escrever</a></div></li>`;
+    <div class="mais">${esc(s.local || "")}${s.cobertura > 1 ? ` · ${s.cobertura} veículos` : ""}${s.em_alta ? ` · em alta no Google: ${esc(s.em_alta)}` : ""} · <a href="#" data-esc="${s.id}">escrever</a> · <a href="#" data-tirar="${s.id}">tirar</a></div></li>`;
   const faltam = d.itens.filter((i) => i.feito < i.meta);
   const bloco = (b) => {
     const l = d.itens.filter((i) => i.bloco === b);
@@ -793,6 +793,7 @@ async function telaChecklist() {
     <div class="rk">${["Temas", "Capital", "Estado"].map(bloco).join("")}</div>`;
   const todas = d.itens.flatMap((i) => i.sugestoes);
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const i = todas.find((x) => x.id == a.dataset.esc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
+  document.querySelectorAll("[data-tirar]").forEach((a) => a.onclick = (e) => { e.preventDefault(); telaChecklist(a.dataset.tirar).catch((er) => { $("#main").innerHTML = `<div class="vazio">Não consegui tirar (${esc(er.message)}).</div>`; }); });
 }
 
 // ---------- Rankings ----------
