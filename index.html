@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796924051";
+const VERSAO_APP = "1796927661";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -603,7 +603,7 @@ function blocoBlog(p) {
       ${(b.avisos || []).length ? `<br>Avisos do site: ${esc(b.avisos.join("; "))}` : ""}</p>` : `<p class="mais">Cria o rascunho no painel do site com título, linha fina, texto, SEO, tags, fonte e foto. Você revisa lá e publica.</p>`}
     <div class="form" style="max-width:none;display:grid;gap:8px">
       <p class="mais" id="bl-sug" style="margin:0">${p.ficha?.blog_sugestao ? "✓ Título, categoria e foto escolhidos pelo sistema" + (p.ficha.blog_sugestao.por_que ? ": " + esc(p.ficha.blog_sugestao.por_que) : "") + ". Troque se quiser." : "O sistema está escolhendo o melhor título, a categoria e a foto…"}</p>
-      <label>Título<select id="bl-tit">${(r.titulos || []).map((x, i) => `<option value="${i}" ${i === (p.ficha?.blog_sugestao?.titulo_idx ?? 0) ? "selected" : ""}>${esc(x.titulo)}</option>`).join("")}</select></label>
+      <label>Título (vai no site como "CHAPÉU: título")<select id="bl-tit">${(r.titulos || []).map((x, i) => `<option value="${i}" ${i === (p.ficha?.blog_sugestao?.titulo_idx ?? 0) ? "selected" : ""}>${i === 0 ? "⭐ do editor de título: " : ""}${esc(r.chapeu ? `${r.chapeu}: ` : "")}${esc(x.titulo)}</option>`).join("")}</select></label>
       <div class="sug" id="bl-lf" style="margin:0"><b>Linha fina:</b> ${esc(r.titulos?.[p.ficha?.blog_sugestao?.titulo_idx ?? 0]?.linha_fina || "")}</div>
       <label>Categoria<select id="bl-cat"><option value="">carregando…</option></select></label>
       <label>Foto (link, de preferência 16:9)<input id="bl-foto" placeholder="escolha uma foto em &quot;Fotos livres&quot; abaixo ou cole o link"></label>
