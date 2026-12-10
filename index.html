@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796927661";
+const VERSAO_APP = "1796927889";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -603,7 +603,7 @@ function blocoBlog(p) {
       ${(b.avisos || []).length ? `<br>Avisos do site: ${esc(b.avisos.join("; "))}` : ""}</p>` : `<p class="mais">Cria o rascunho no painel do site com título, linha fina, texto, SEO, tags, fonte e foto. Você revisa lá e publica.</p>`}
     <div class="form" style="max-width:none;display:grid;gap:8px">
       <p class="mais" id="bl-sug" style="margin:0">${p.ficha?.blog_sugestao ? "✓ Título, categoria e foto escolhidos pelo sistema" + (p.ficha.blog_sugestao.por_que ? ": " + esc(p.ficha.blog_sugestao.por_que) : "") + ". Troque se quiser." : "O sistema está escolhendo o melhor título, a categoria e a foto…"}</p>
-      <label>Título (vai no site como "CHAPÉU: título")<select id="bl-tit">${(r.titulos || []).map((x, i) => `<option value="${i}" ${i === (p.ficha?.blog_sugestao?.titulo_idx ?? 0) ? "selected" : ""}>${i === 0 ? "⭐ do editor de título: " : ""}${esc(r.chapeu ? `${r.chapeu}: ` : "")}${esc(x.titulo)}</option>`).join("")}</select></label>
+      <label>Título (vai no site como "CHAPÉU: título")<select id="bl-tit" autocomplete="off">${(r.titulos || []).map((x, i) => `<option value="${i}" ${i === (p.ficha?.blog_sugestao?.titulo_idx ?? 0) ? "selected" : ""}>${i === 0 ? "⭐ do editor de título: " : ""}${esc(r.chapeu ? `${r.chapeu}: ` : "")}${esc(x.titulo)}</option>`).join("")}</select></label>
       <div class="sug" id="bl-lf" style="margin:0"><b>Linha fina:</b> ${esc(r.titulos?.[p.ficha?.blog_sugestao?.titulo_idx ?? 0]?.linha_fina || "")}</div>
       <label>Categoria<select id="bl-cat"><option value="">carregando…</option></select></label>
       <label>Foto (link, de preferência 16:9)<input id="bl-foto" placeholder="escolha uma foto em &quot;Fotos livres&quot; abaixo ou cole o link"></label>
@@ -616,6 +616,10 @@ async function ligarBlog(p) {
   const sel = $("#bl-cat"); if (!sel) return;
   if (p.ficha?.blog?.status === "publicado") $("#bl-enviar").disabled = true;
   const tits = p.resultado?.titulos || [];
+  // JF, 10/12/2026: três rascunhos foram com o 2º título sem ele mexer (o navegador pode lembrar a opção de outra tela).
+  // Só vale outro título se ele tocar na lista; senão vai o escolhido pelo sistema (o do editor de título).
+  let mexeuTitulo = false;
+  $("#bl-tit").addEventListener("change", (ev) => { if (ev.isTrusted) mexeuTitulo = true; });
   $("#bl-tit").onchange = () => { $("#bl-lf").innerHTML = `<b>Linha fina:</b> ${esc(tits[Number($("#bl-tit").value)]?.linha_fina || "")}`; };
   let sug = p.ficha?.blog_sugestao;
   const aplicar = (s) => {
@@ -644,7 +648,7 @@ async function ligarBlog(p) {
     if (foto && !$("#bl-cred").value.trim()) { msg.textContent = "Ponha o crédito da foto."; return; }
     btn.disabled = true; msg.textContent = "Mandando…";
     try {
-      const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: Number($("#bl-tit").value), categoria_id: $("#bl-cat").value || undefined,
+      const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: mexeuTitulo ? Number($("#bl-tit").value) : Number(sug?.titulo_idx ?? 0), categoria_id: $("#bl-cat").value || undefined,
         imagem: foto ? { url: foto, credito: $("#bl-cred").value.trim(), legenda: $("#bl-leg").value.trim() } : undefined });
       msg.innerHTML = `✓ Rascunho criado no site.${res.url_editar ? ` <a href="${esc(res.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${(res.avisos || []).length ? " · Avisos: " + esc(res.avisos.join("; ")) : ""}`;
       btn.textContent = "Atualizar o rascunho no blog"; btn.disabled = false;
