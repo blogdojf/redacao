@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796928450";
+const VERSAO_APP = "1796987465";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -311,7 +311,7 @@ async function red(acao, params = {}, corpo) {
 const modo = (id) => `<div class="modo" data-modo="${id}">${["automático", "forçado", "bloqueado"].map((m, i) => `<button type="button" class="${i ? "" : "on"}">${m}</button>`).join("")}</div>`;
 
 // Os 7 pontos dos blogs do BG e do Gustavo Negreiros (JF, 09/12/2026). Só lembrete: não chama IA, não custa nada.
-const LEMBRETE_7 = `<details class="sec" id="lembrete7"><summary>💡 Checklist do dia (15 itens)</summary><ol style="margin:6px 0 0 18px;padding:0;line-height:1.5">
+const LEMBRETE_7 = `<details class="sec" id="lembrete7"><summary>💡 Checklist do dia (16 itens)</summary><ol style="margin:6px 0 0 18px;padding:0;line-height:1.5">
 <li><b>Volume e cedo:</b> as primeiras notícias no ar entre 6h30 e 7h; ritmo o dia todo.</li>
 <li><b>Chapéu com emoção</b> (sem "bomba"): TRETA NA DIREITA, ALERTA NO BOLSO, ELA PERDEU TUDO.</li>
 <li><b>[VÍDEO]:</b> flagrante, câmera de segurança, gente que viralizou. Um em cada quatro posts.</li>
@@ -321,7 +321,7 @@ const LEMBRETE_7 = `<details class="sec" id="lembrete7"><summary>💡 Checklist 
 <li><b>Opinião do JF em vídeo:</b> um por dia, sobre o assunto quente de SP (a partir de segunda, 14/12).</li>
 <li><b>Capital:</b> uma de cada zona (norte, sul, leste, oeste e centro).</li>
 <li><b>Estado:</b> uma de cada uma das 16 regiões (Grande SP, Baixada, Vale do Ribeira, Vale do Paraíba, Sorocaba, Itapeva, Campinas, Ribeirão, Franca, Barretos, Central, Rio Preto, Araçatuba, Prudente, Marília, Bauru).</li>
-<li><b>Duas do agro.</b></li><li><b>Um concurso.</b></li><li><b>Um edital.</b></li><li><b>Uma de cultura.</b></li><li><b>Duas do mundo.</b></li><li><b>Duas de futebol do estado de SP.</b></li></ol></details>`;
+<li><b>Duas do agro.</b></li><li><b>Um concurso.</b></li><li><b>Um edital.</b></li><li><b>Uma de cultura.</b></li><li><b>Duas do mundo.</b></li><li><b>Duas de futebol do estado de SP.</b></li><li><b>Duas votações de câmara municipal de SP ou da Alesp.</b></li></ol></details>`;
 
 function telaRedator() {
   const r = rascunho || {};
@@ -947,7 +947,7 @@ async function edicaoNewsletter(cod, refazer = false) {
 
 // ---------- Alertas ----------
 const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["curiosidade", "Curiosidades", "curiosidade que mexe com o bolso ou a rotina de muita gente ou que todo mundo vai comentar (nota 8 ou mais)"], ["bastidor", "Bastidores da política", "briga, recado, racha ou aliança entre políticos conhecidos, com os nomes (nota 8 ou mais)"], ["repercussao", "Repercussão", "caso que todo mundo comenta, com fato novo: famoso absolvido, condenado, preso, denunciado (nota 8 ou mais)"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["curiosidade", "Curiosidades", "curiosidade que mexe com o bolso ou a rotina de muita gente ou que todo mundo vai comentar (nota 8 ou mais)"], ["bastidor", "Bastidores da política", "briga, recado, racha ou aliança entre políticos conhecidos, com os nomes (nota 8 ou mais)"], ["repercussao", "Repercussão", "caso que todo mundo comenta, com fato novo: famoso absolvido, condenado, preso, denunciado (nota 8 ou mais)"], ["camara", "Votação na câmara", "vereadores de qualquer cidade de SP ou deputados da Alesp aprovaram, rejeitaram, derrubaram veto ou cassaram (nota 7 ou mais)"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
