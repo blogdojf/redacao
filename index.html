@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796998414";
+const VERSAO_APP = "1797021268";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -743,12 +743,21 @@ function desenharBoletim(lista) {
   ligarGerar();
   blocoPlantao();
   const ler = () => { ms.forEach((m, i) => { m.chapeu = $(`[data-ch="${i}"]`).value; m.titulo = $(`[data-ti="${i}"]`).value; }); d.tempo = $("#b-tempo").value; d.transito = $("#b-transito").value; d.oferecimento = $("#b-ofer").value; };
-  const salvar = async () => { ler(); bol = await bolApi("salvar", {}, { id: bol.id, dados: d }); desenharBoletim(lista); };
+  // JF, 11/12/2026: tirou a 1ª manchete e o boletim ficou vazio. Cada toque em "tirar" durante o salvamento tirava mais uma.
+  // Agora, enquanto salva, os botões ficam travados; e quem já leu a tela antes de mexer na lista não lê de novo (lia os campos fora de ordem).
+  let ocupado = false;
+  const salvar = async (jaLeu = false) => {
+    if (ocupado) return; ocupado = true;
+    if (!jaLeu) ler();
+    document.querySelectorAll("#main button.cp, #main [data-poe]").forEach((x) => { x.disabled = true; });
+    try { bol = await bolApi("salvar", {}, { id: bol.id, dados: d }); } catch (e) { alertaForm(e.message); } finally { ocupado = false; }
+    desenharBoletim(lista);
+  };
   let t; document.querySelectorAll("#main input").forEach((el) => el.oninput = () => { clearTimeout(t); t = setTimeout(salvar, 1200); });
-  document.querySelectorAll("[data-sobe]").forEach((b) => b.onclick = () => { ler(); const i = +b.dataset.sobe; if (i > 0) [ms[i - 1], ms[i]] = [ms[i], ms[i - 1]]; salvar(); });
-  document.querySelectorAll("[data-desce]").forEach((b) => b.onclick = () => { ler(); const i = +b.dataset.desce; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; salvar(); });
-  document.querySelectorAll("[data-tira]").forEach((b) => b.onclick = () => { ler(); const [m] = ms.splice(+b.dataset.tira, 1); d.sugestoes = [{ ronda_item_id: m.ronda_item_id, titulo: m.titulo_fonte || m.titulo, link_fonte: m.link_fonte, nota: m.nota, local: m.local }, ...(d.sugestoes || [])]; salvar(); });
-  document.querySelectorAll("[data-poe]").forEach((b) => b.onclick = () => { ler(); const [s] = d.sugestoes.splice(+b.dataset.poe, 1); ms.push({ ronda_item_id: s.ronda_item_id, chapeu: "", titulo: s.titulo, titulo_fonte: s.titulo, link: "[link do blog]", link_fonte: s.link_fonte, no_blog: false, nota: s.nota, local: s.local }); salvar(); });
+  document.querySelectorAll("[data-sobe]").forEach((b) => b.onclick = () => { if (ocupado) return; ler(); const i = +b.dataset.sobe; if (i > 0) [ms[i - 1], ms[i]] = [ms[i], ms[i - 1]]; salvar(true); });
+  document.querySelectorAll("[data-desce]").forEach((b) => b.onclick = () => { if (ocupado) return; ler(); const i = +b.dataset.desce; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; salvar(true); });
+  document.querySelectorAll("[data-tira]").forEach((b) => b.onclick = () => { if (ocupado) return; ler(); b.closest(".tit-op").style.opacity = ".35"; b.textContent = "tirando…"; const [m] = ms.splice(+b.dataset.tira, 1); d.sugestoes = [{ ronda_item_id: m.ronda_item_id, titulo: m.titulo_fonte || m.titulo, link_fonte: m.link_fonte, nota: m.nota, local: m.local }, ...(d.sugestoes || [])]; salvar(true); });
+  document.querySelectorAll("[data-poe]").forEach((b) => b.onclick = () => { if (ocupado) return; ler(); const [s] = d.sugestoes.splice(+b.dataset.poe, 1); ms.push({ ronda_item_id: s.ronda_item_id, chapeu: "", titulo: s.titulo, titulo_fonte: s.titulo, link: "[link do blog]", link_fonte: s.link_fonte, no_blog: false, nota: s.nota, local: s.local }); salvar(true); });
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const m = ms[+a.dataset.esc]; rascunho = { fonte_url: m.link_fonte, ronda_item_id: m.ronda_item_id, titulo: m.titulo }; aba = "redator"; mostrar(); });
   $("#b-links").onclick = async () => { bol = await bolApi("links", {}, { id: bol.id }); desenharBoletim(lista); };
   if ($("#b-escrever")) $("#b-escrever").onclick = async (e) => {
