@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1796987465";
+const VERSAO_APP = "1796998414";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -997,7 +997,12 @@ async function telaVotacoes(todas = false) {
         ${v.votos_sp.length ? `<div class="mais" style="margin:6px 0"><b>${BANCADA(v)}:</b> ${grupos.map(([g, l]) => `<span style="color:${cor[g] || "inherit"};font-weight:600">${l.length} ${esc(l.length > 1 && g === "Ausente" ? "ausentes" : l.length > 1 && g === "Abstenção" ? "abstenções" : l.length > 1 && g === "Licenciado" ? "licenciados" : g.toLowerCase())}</span>`).join(" · ")}</div>
         <details><summary style="cursor:pointer;min-height:36px">Ver nome por nome</summary>${grupos.map(([g, l]) => `<p style="margin:8px 0"><b style="color:${cor[g] || "inherit"}">${esc(g)} (${l.length}):</b> ${l.map((x) => `${esc(x.nome)} <span class="mais">(${esc(x.partido)})</span>`).join(", ")}</p>`).join("")}</details>` : `<p class="mais">Votação simbólica ou secreta: sem o voto de cada um.</p>`}
         <div class="acoes" style="margin-top:8px">${v.votos_sp.length ? `<button class="b on" type="button" data-votcp="${k}">Copiar para post</button>` : ""}${v.link ? `<a class="b" href="${esc(v.link)}" target="_blank" rel="noopener">${LINK_VOT[v.casa] || "Ver a fonte"}</a>` : ""}</div></div>`;
-    }).join("") : `<div class="vazio">Nenhuma votação ${todas ? "" : "de mérito "}nos últimos 15 dias.</div>`}`;
+    }).join("") : `<div class="vazio">Nenhuma votação ${todas ? "" : "de mérito "}nos últimos 15 dias.</div>`}
+    <div class="bloco" style="margin-top:16px"><h2><span>Alesp e câmaras das cidades de SP, pelas notícias</span><small class="mais">${(d.noticias || []).length}</small></h2>
+      <p class="mais" style="margin-top:0">Votações simbólicas da Alesp e das câmaras municipais (sem voto nome a nome nos sites oficiais), achadas pela Ronda nas últimas 48 h. Uma por história.</p>
+      ${(d.noticias || []).length ? `<ol>${d.noticias.map((n) => `<li><span class="nt ${n.nota >= 7 ? "f" : ""}">${n.nota}</span><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titulo)}</a>
+        <div class="mais">${esc(n.local || "")} · ${hora(n.achado_em)}${n.no_blog ? ` · ✓ <a href="${esc(n.no_blog)}" target="_blank" rel="noopener">já no blog</a>` : ` · <a href="#" data-votesc="${n.id}">escrever</a>`}</div></li>`).join("")}</ol>` : `<div class="mais">Nada nas últimas 48 h.</div>`}</div>`;
+  $("#main").querySelectorAll("[data-votesc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const n = d.noticias.find((x) => x.id == a.dataset.votesc); rascunho = { fonte_url: n.url, ronda_item_id: n.id, titulo: n.titulo }; aba = "redator"; mostrar(); });
   $("#vot-merito").onclick = () => telaVotacoes(false);
   $("#vot-todas").onclick = () => telaVotacoes(true);
   $("#main").querySelectorAll("[data-votcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(textoVotacao(d.itens[b.dataset.votcp])); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
