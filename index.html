@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Redação JF</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62,600&family=Barlow+Condensed:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: mesa de redação, direto, sem enfeite
    IDEA: o "espelho" da redação, a lista de pautas do dia com nota e carimbo
@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797021268";
+const VERSAO_APP = "1797087995";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1169,7 +1169,9 @@ function mostrarTransc(t) {
 
 // ---------- Artes no celular (desenhadas no aparelho, mesmas medidas do gerador do card-jf) ----------
 const AZUL_ARTE = "rgb(110,166,199)", GRAFITE_ARTE = "rgb(74,90,103)", ALERTA_ARTE = "rgb(200,56,46)";
-const FONTE_ARTE = (t) => `700 ${t}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+// 12/12/2026: Archivo condensada (largura 62), a letra grátis mais parecida com a da Onze (Tusker Grotesk é paga).
+// O Google entrega só a largura 62, então o navegador desenha condensada mesmo no canvas.
+const FONTE_ARTE = (t) => `600 ${t}px Archivo, "Barlow Condensed", "Arial Narrow", sans-serif`;
 const LAYOUTS_ARTE = {
   feed: { H: 1350, foto: 760, selo: [90, 650, 150], margem: 90, topo: 830, limite: 1230, barra: 1280, logo: ["dir", 60], site: "direita" },
   story: { H: 1920, foto: 1240, selo: [158, 1120, 170], margem: 155, topo: 1340, limite: 1760, barra: 1795, logo: ["dir", 190], site: "abaixo" },
@@ -1185,7 +1187,7 @@ let pecas = null;
 async function pecasDaMarca() {
   if (pecas) return pecas;
   const [tx, txp, selo, logo] = await Promise.all(["textura", "textura-plantao", "selo", "logo-branco"].map((n) => carregar(`marca/${n}.png`)));
-  await document.fonts.load(FONTE_ARTE(100));
+  await document.fonts.load(FONTE_ARTE(100)); await document.fonts.load("300 30px Inter"); await document.fonts.load("700 30px Inter");
   return (pecas = { tx, txp, selo, logo });
 }
 function cobrir(ctx, im, x, y, w, h, foco) {
@@ -1310,23 +1312,26 @@ function desenharFoto(formato, d, pc) {
   ctx.textBaseline = "top"; ctx.fillStyle = "#fff";
   if (formato !== "tiktok") {
     ctx.fillStyle = AZUL_ARTE; ctx.fillRect(82, L.topo, 8, 64); ctx.fillStyle = "#fff";
-    ctx.font = `400 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", 103, L.topo);
-    ctx.font = `600 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", 103, L.topo + 32);
+    ctx.font = `300 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", 103, L.topo);
+    ctx.font = `700 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", 103, L.topo + 32);
     ctx.drawImage(pc.logo, W - lw - 78, L.topo - 4, lw, lh);
   } else {
     // TikTok: logo à esquerda, slogan à direita (longe dos botões do app, que ficam embaixo à direita)
     ctx.drawImage(pc.logo, 78, L.topo - 4, lw, lh);
     const xr = W - 160; ctx.textAlign = "right";
-    ctx.font = `400 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", xr, L.topo);
-    ctx.font = `600 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", xr, L.topo + 32);
+    ctx.font = `300 30px Inter, sans-serif`; ctx.fillText("SÃO PAULO PROTAGONISTA.", xr, L.topo);
+    ctx.font = `700 30px Inter, sans-serif`; ctx.fillText("VOCÊ FICA POR DENTRO.", xr, L.topo + 32);
     ctx.textAlign = "left"; ctx.fillStyle = AZUL_ARTE; ctx.fillRect(xr + 10, L.topo, 8, 64);
   }
   // manchete em caixa branca, de baixo para cima
   const [bx0, bx1] = L.cx, padX = 59, padY = 34, largura = bx1 - bx0 - 2 * padX;
   const palavras = d.titulo.replace(/(R\$|US\$|€) +/g, "$1 ").split(" ").filter(Boolean).map((w) => [w, TITULO_FOTO]);
-  let tam = L.maior, linhas;
-  for (; tam >= 56; tam -= 4) { ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (linhas.length <= L.linhas) break; }
-  const passo = Math.round(tam * 1.08), by0 = L.base - (linhas.length * passo + 2 * padY);
+  // como na Onze: manchete em 3 linhas com letra grande; só vai a 4 linhas se não couber com letra de 84 px
+  let tam, linhas;
+  fora: for (const maxL of [3, L.linhas]) for (tam = maxL === 3 ? Math.min(L.maior, 104) : L.maior; tam >= (maxL === 3 ? 84 : 56); tam -= 4) {
+    ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (linhas.length <= maxL) break fora;
+  }
+  const passo = Math.round(tam * 1.04), by0 = L.base - (linhas.length * passo + 2 * padY);
   ctx.fillStyle = "#fff"; ctx.fillRect(bx0, by0, bx1 - bx0, L.base - by0);
   ctx.fillStyle = TITULO_FOTO; ctx.textBaseline = "top";
   linhas.forEach((l, i) => ctx.fillText(l.map((x) => x[0]).join(" "), bx0 + padX, by0 + padY + i * passo));
@@ -1344,7 +1349,7 @@ async function artesNoCelular(p) {
   const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
     : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
   const d = { ...p, foto, chapeuDigitado: p.chapeu || "" };
-  await document.fonts.load("600 30px Inter");
+  await document.fonts.load("700 30px Inter"); await document.fonts.load("300 30px Inter");
   const lista = Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]);
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
@@ -1566,6 +1571,10 @@ ${ig.legenda || ""}` }, (f) => {
     } catch (err) { $("#a-res").innerHTML = `<div class="alerta">Não deu: ${esc(err.message)}</div>`; }
     btn.disabled = false; btn.textContent = "Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)";
   };
+  // JF, 12/12/2026: arte e legendas saem juntas. Ao abrir o pacote, as 6 artes já são geradas sozinhas com o título
+  // e a foto da matéria (no próprio celular, sem custo). Se quiser outro título ou outra foto, é só trocar e gerar de novo.
+  const btnArte = $("#fa").querySelector("button:not([type=button])");
+  if (!LOCAL && localStorage.getItem("so_legendas") !== "1" && $("#a-titulo").value.trim() && $("#a-foto").value.trim() && btnArte) $("#fa").requestSubmit(btnArte);
 }
 
 function mostrar() {
