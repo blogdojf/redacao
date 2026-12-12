@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797090315";
+const VERSAO_APP = "1797091776";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1462,10 +1462,10 @@ async function pacoteDaMateria(p) {
     box.innerHTML = `<b>O pacote completo das redes está sendo feito</b> (uns 2 minutos). <div class="acoes"><button class="b" type="button" id="pac-abrir">Acompanhar</button></div>`;
     $("#pac-abrir").onclick = () => abrir(s.pacote_id);
   } else if (s.publicada) {
-    box.innerHTML = `<b>A matéria já está no blog.</b> Vai postar nas redes? O pacote completo (legenda de cada rede, horários, roteiros, artes e lembretes) sai em uns 2 minutos. <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer o pacote das redes</button></div>`;
+    box.innerHTML = `<b>A matéria já está no blog.</b> As legendas de cada rede e as artes saem sozinhas em até 5 minutos (você recebe o aviso). Se quiser agora: <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer as legendas agora</button></div>`;
     $("#pac-gerar").onclick = async (e) => { e.target.disabled = true; try { const { id } = await red("redes", {}, { pedido_id: p.id, titulo_idx: 0, fonte_url: s.link_blog, link_blog: s.link_blog }); abrir(id); } catch (err) { alertaForm(err.message); e.target.disabled = false; } };
   } else {
-    box.innerHTML = `Abaixo, só a chamada curta. <b>O pacote completo</b> (legenda de cada rede, horários, roteiros, artes e lembretes) sai quando você pedir, em uns 2 minutos. O melhor é pedir depois de publicar, para as legendas já saírem com o link do blog. <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer o pacote das redes</button></div>`;
+    box.innerHTML = `Abaixo, só a chamada curta. <b>As legendas de cada rede e as artes</b> saem sozinhas quando a matéria for publicada no blog, já com o link (você recebe o aviso no celular). <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer as legendas agora</button></div>`;
     $("#pac-gerar").onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
   }
 }
@@ -1535,11 +1535,12 @@ function mostrarRedes(p) {
   const ig = r.instagram || {}, tk = r.tiktok || {}, fb = r.facebook || {}, x = r.x || {}, wa = r.whatsapp || {};
   const igLeg = `${ig.legenda || ""}\n\n${hashtags(ig.hashtags)}`;
   const tkLeg = `${tk.legenda || ""}\n\n${hashtags(tk.hashtags)}`;
+  const leve = !!r.leve; // pacote leve (12/12/2026): só legendas e artes, sem roteiro, carrossel nem horário
   $("#main").innerHTML = `<div class="res">
-    <div class="bloco"><h2>Pacote das redes</h2>${(c.cara_de_ia || []).map((m) => `<div class="alerta">${esc(m)}</div>`).join("") || `<p class="ok">Sem marcas de texto de IA.</p>`}
-      <div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div>
+    <div class="bloco"><h2>${leve ? "Legendas das redes" : "Pacote das redes"}</h2>${(c.cara_de_ia || []).map((m) => `<div class="alerta">${esc(m)}</div>`).join("") || `<p class="ok">Sem marcas de texto de IA.</p>`}
+      ${leve ? `<p class="mais">Cada rede tem a sua legenda. Toque em Copiar e cole no app.</p>` : `<div class="campo"><span>Título para teste</span><span>${esc(r.titulo_teste)}</span>${cp(r.titulo_teste || "")}</div>`}
       ${(r.palavras_chave || []).length ? `<div class="campo"><span>Palavras-chave</span><span>${esc(r.palavras_chave.join(" · "))}</span>${cp(r.palavras_chave.join(", "))}</div>` : ""}</div>
-    ${blocoLembretes(p)}
+    ${leve ? "" : blocoLembretes(p)}
     <div class="bloco" style="padding:10px 14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="so-legendas" ${localStorage.getItem("so_legendas") === "1" ? "checked" : ""} style="width:22px;height:22px;flex:none"> Só as legendas: vou usar a arte da Onze (esconde as artes dos templates)</label></div>
     <div class="bloco" id="artes" ${localStorage.getItem("so_legendas") === "1" ? "hidden" : ""}><h2>Artes nos templates</h2>
       <form class="form" id="fa" style="max-width:none">
@@ -1554,30 +1555,29 @@ function mostrarRedes(p) {
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
       <div class="acoes"><button class="b on" type="button" data-postar="feed" data-leg="${esc(igLeg)}">Postar no feed do Instagram</button><button class="b" type="button" data-postar="story" data-leg="">Postar no story</button></div>
-      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>
-      ${ig.reels?.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(ig.reels.gancho.formula)}</b><br>Falado: ${esc(ig.reels.gancho.falado)}<br>Na tela: ${esc(ig.reels.gancho.tela)}</span><span></span></div>` : ""}${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
-      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Carrossel</h3>${(ig.carrossel || []).map((t) => `<div class="campo"><span>Tela ${t.tela}</span><span>${esc(t.texto)}</span>${cp(t.texto)}</div>`).join("")}</div>
-    <div class="bloco"><h2>TikTok <small class="mais">${esc(tk.duracao)} · ${esc(tk.horario)}</small></h2>
-      ${tk.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(tk.gancho.formula)}</b><br>Falado: ${esc(tk.gancho.falado)}<br>Na tela: ${esc(tk.gancho.tela)}</span><span></span></div>` : ""}
-      ${roteiroHtml(tk.roteiro)}
-      <div class="acoes">${cp(roteiroTexto(tk.roteiro), "Copiar roteiro")}</div>
+      ${leve ? "" : `<h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Reels · ${esc(ig.reels?.duracao)}</h3>`}
+      <div ${leve ? "hidden" : ""}>${ig.reels?.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(ig.reels.gancho.formula)}</b><br>Falado: ${esc(ig.reels.gancho.falado)}<br>Na tela: ${esc(ig.reels.gancho.tela)}</span><span></span></div>` : ""}${roteiroHtml(ig.reels?.roteiro)}<div class="acoes">${cp(roteiroTexto(ig.reels?.roteiro), "Copiar roteiro")}</div>
+      <h3 style="font:700 18px 'Barlow Condensed';margin:14px 0 6px">Carrossel</h3>${(ig.carrossel || []).map((t) => `<div class="campo"><span>Tela ${t.tela}</span><span>${esc(t.texto)}</span>${cp(t.texto)}</div>`).join("")}</div></div>
+    <div class="bloco"><h2>TikTok ${leve ? "" : `<small class="mais">${esc(tk.duracao)} · ${esc(tk.horario)}</small>`}</h2>
+      ${!leve && tk.gancho ? `<div class="campo"><span>Gancho</span><span><b>${esc(tk.gancho.formula)}</b><br>Falado: ${esc(tk.gancho.falado)}<br>Na tela: ${esc(tk.gancho.tela)}</span><span></span></div>` : ""}
+      ${leve ? "" : `${roteiroHtml(tk.roteiro)}<div class="acoes">${cp(roteiroTexto(tk.roteiro), "Copiar roteiro")}</div>`}
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(tkLeg)}</span>${cp(tkLeg)}</div>
       <div class="acoes"><button class="b" type="button" data-postar="tiktok" data-leg="${esc(tkLeg)}">Postar capa no TikTok</button></div></div>
-    <div class="bloco"><h2>YouTube Shorts <small class="mais">${esc(r.shorts?.horario)}</small></h2><p class="mais">Mesmo roteiro do TikTok.</p>
+    <div class="bloco"><h2>YouTube Shorts <small class="mais">${esc(r.shorts?.horario)}</small></h2>${leve ? "" : `<p class="mais">Mesmo roteiro do TikTok.</p>`}
       <div class="campo"><span>Título</span><span>${esc(r.shorts?.titulo)}</span>${cp(r.shorts?.titulo || "")}</div>
       <div class="campo"><span>Descrição</span><span>${esc(r.shorts?.descricao)}</span>${cp(r.shorts?.descricao || "")}</div></div>
     <div class="bloco"><h2>Facebook <small class="mais">${esc(fb.horario)}</small></h2>
       <div class="campo"><span>Texto</span><span style="white-space:pre-line">${esc(fb.texto)}</span>${cp(fb.texto || "")}</div>
       <div class="acoes"><button class="b" type="button" data-postar="feed" data-leg="${esc(fb.texto || "")}">Postar no Facebook</button></div>
-      <div class="campo"><span>Grupos</span><span>${esc((fb.grupos_sugeridos || []).join(" · "))}</span><span></span></div></div>
+      ${leve ? "" : `<div class="campo"><span>Grupos</span><span>${esc((fb.grupos_sugeridos || []).join(" · "))}</span><span></span></div>`}</div>
     <div class="bloco"><h2>X <small class="mais">${esc(x.horario)}</small></h2>
       <div class="campo"><span>Post</span><span>${esc(x.post)}</span>${cp(x.post || "")}</div>
       <div class="acoes"><button class="b on" type="button" data-postar="x" data-leg="${esc(x.post || "")}">Postar no X</button></div>
       ${(x.fio || []).length ? `<div class="campo"><span>Fio</span><span style="white-space:pre-line">${esc(x.fio.join("\n\n"))}</span>${cp(x.fio.join("\n\n"))}</div>` : ""}</div>
-    <div class="bloco"><h2>WhatsApp e newsletter</h2>
-      <div class="campo"><span>Para o boletim</span><span style="white-space:pre-line">${esc(wa.boletim)}</span>${cp(wa.boletim || "")}</div>
+    <div class="bloco"><h2>${leve ? "WhatsApp" : "WhatsApp e newsletter"}</h2>
+      ${leve ? "" : `<div class="campo"><span>Para o boletim</span><span style="white-space:pre-line">${esc(wa.boletim)}</span>${cp(wa.boletim || "")}</div>`}
       <div class="campo"><span>Notícia avulsa</span><span style="white-space:pre-line">${esc(wa.avulsa)}</span>${cp(wa.avulsa || "")}</div>
-      <div class="campo"><span>Newsletter</span><span>${esc(r.newsletter)}</span>${cp(r.newsletter || "")}</div></div>
+      ${leve ? "" : `<div class="campo"><span>Newsletter</span><span>${esc(r.newsletter)}</span>${cp(r.newsletter || "")}</div>`}</div>
   </div>`;
   document.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
   document.querySelectorAll("[data-postar]").forEach((b) => b.onclick = async () => {
@@ -1595,7 +1595,7 @@ function mostrarRedes(p) {
       b.textContent = leg ? "Legenda copiada: cole no app" : "Pronto";
     } catch { b.textContent = leg ? "Legenda copiada" : "Cancelado"; }
   });
-  ligarLembretes(p);
+  if (!leve) ligarLembretes(p);
   $("#so-legendas").onchange = (e) => { localStorage.setItem("so_legendas", e.target.checked ? "1" : "0"); $("#artes").hidden = e.target.checked; };
   let arq = null;
   $("#a-buscar").onclick = () => buscarFotosUI($("#a-fotos"), { texto: `${r.card?.titulo || ""}
