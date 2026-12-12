@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797087995";
+const VERSAO_APP = "1797090315";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1289,9 +1289,59 @@ const LAYOUTS_FOTO = {
   x: { W: 1600, H: 900, topo: 50, base: 840, cx: [60, 1140], maior: 96, linhas: 3 },
 };
 const TITULO_FOTO = "rgb(74,90,105)";
-function cobrirFoto(ctx, im, w, h, foco) {
-  const esc = Math.max(w / im.width, h / im.height), sw = w / esc, sh = h / esc;
-  ctx.drawImage(im, (im.width - sw) * foco, (im.height - sh) * 0.45, sw, sh, 0, 0, w, h);
+function cobrirFoto(ctx, im, w, h, foco, limite, ponto) {
+  // 12/12/2026 (JF: "não tampar a foto"): acha o que importa na foto (rosto, gente, cartaz, detalhe) e posiciona
+  // a foto para isso ficar ACIMA da caixa da manchete; se precisar, aproxima um pouco (até 35%). Sem custo: roda no celular.
+  const esc0 = Math.max(w / im.width, h / im.height);
+  if (!ponto || !limite) {
+    const sw = w / esc0, sh = h / esc0;
+    return ctx.drawImage(im, (im.width - sw) * foco, (im.height - sh) * 0.45, sw, sh, 0, 0, w, h);
+  }
+  // só mexe se o centro do que importa cair embaixo da caixa; primeiro só sobe a foto, depois aproxima aos poucos
+  const ok = (cy) => cy <= limite - 80;
+  let melhor = null;
+  for (const z of [1, 1.1, 1.2, 1.3]) {
+    const esc = esc0 * z, W2 = im.width * esc, H2 = im.height * esc;
+    const oyPadrao = -(H2 - h) * 0.45;
+    const oy = z === 1 && ok(oyPadrao + ponto.y * H2) ? oyPadrao : Math.min(0, Math.max(h - H2, limite * 0.55 - ponto.y * H2));
+    const ox = foco !== 0.5 ? (w - W2) * foco : Math.min(0, Math.max(w - W2, w / 2 - ponto.x * W2));
+    melhor = { esc, ox, oy };
+    if (ok(oy + ponto.y * H2)) break;
+  }
+  ctx.drawImage(im, melhor.ox, melhor.oy, im.width * melhor.esc, im.height * melhor.esc);
+}
+// o que importa na foto: rosto (se o navegador sabe achar), senão pele e detalhe. Devolve o centro e a altura (0 a 1).
+async function pontoDaFoto(im) {
+  try {
+    if ("FaceDetector" in window) {
+      const rostos = await new FaceDetector({ fastMode: true, maxDetectedFaces: 5 }).detect(im);
+      if (rostos.length) {
+        const y0 = Math.min(...rostos.map((r) => r.boundingBox.top)), y1 = Math.max(...rostos.map((r) => r.boundingBox.bottom));
+        const x0 = Math.min(...rostos.map((r) => r.boundingBox.left)), x1 = Math.max(...rostos.map((r) => r.boundingBox.right));
+        return { x: (x0 + x1) / 2 / im.width, y: (y0 + y1) / 2 / im.height, alt: Math.min(0.5, (y1 - y0) / im.height * 1.6) };
+      }
+    }
+  } catch {}
+  const L = 96, A = Math.max(8, Math.round(L * im.height / im.width));
+  const c = document.createElement("canvas"); c.width = L; c.height = A;
+  const g = c.getContext("2d"); g.drawImage(im, 0, 0, L, A);
+  let px; try { px = g.getImageData(0, 0, L, A).data; } catch { return null; }
+  const lum = (i) => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+  const pesoLinha = new Array(A).fill(0); let sx = 0, sy = 0, st = 0;
+  for (let y = 1; y < A - 1; y++) for (let x = 1; x < L - 1; x++) {
+    const i = (y * L + x) * 4;
+    const gx = lum(i + 4) - lum(i - 4), gy = lum(i + L * 4) - lum(i - L * 4);
+    const r = px[i], gg = px[i + 1], b = px[i + 2];
+    const pele = r > 95 && gg > 40 && b > 20 && r > gg && r > b && r - Math.min(gg, b) > 15 && Math.abs(r - gg) > 15 ? 1 : 0;
+    const centro = 1 - Math.abs(x / L - 0.5) * 0.8; // o principal costuma estar perto do meio
+    const p = (Math.hypot(gx, gy) / 60 + pele * 2) * centro;
+    pesoLinha[y] += p; sx += x * p; sy += y * p; st += p;
+  }
+  if (!st) return null;
+  // faixa vertical que junta 60% do peso em volta do centro
+  const cy = sy / st; let alvo = st * 0.6, ac = 0, a = Math.round(cy), bb = Math.round(cy);
+  while (ac < alvo && (a > 0 || bb < A - 1)) { if (a > 0) ac += pesoLinha[--a]; if (bb < A - 1) ac += pesoLinha[++bb]; }
+  return { x: sx / st / L, y: (a + bb) / 2 / A, alt: Math.min(0.6, (bb - a) / A) };
 }
 function grao(ctx, w, h) {
   const t = document.createElement("canvas"); t.width = t.height = 256;
@@ -1304,7 +1354,16 @@ function desenharFoto(formato, d, pc) {
   const L = LAYOUTS_FOTO[formato], W = L.W, H = L.H;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
-  ctx.filter = "saturate(0.85)"; cobrirFoto(ctx, d.foto, W, H, d.foco); ctx.filter = "none";
+  // mede a manchete antes, para saber onde a caixa começa e não tampar o principal da foto
+  const [bx0, bx1] = L.cx, padX = 59, padY = 34, largura = bx1 - bx0 - 2 * padX;
+  const palavras = d.titulo.replace(/(R\$|US\$|€) +/g, "$1 ").split(" ").filter(Boolean).map((w) => [w, TITULO_FOTO]);
+  // como na Onze: manchete em 3 linhas com letra grande; só vai a 4 linhas se não couber com letra de 84 px
+  let tam, linhas;
+  fora: for (const maxL of [3, L.linhas]) for (tam = maxL === 3 ? Math.min(L.maior, 104) : L.maior; tam >= (maxL === 3 ? 84 : 56); tam -= 4) {
+    ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (linhas.length <= maxL) break fora;
+  }
+  const passo = Math.round(tam * 1.04), by0 = L.base - (linhas.length * passo + 2 * padY);
+  ctx.filter = "saturate(0.85)"; cobrirFoto(ctx, d.foto, W, H, d.foco, by0 - 70, d.ponto); ctx.filter = "none";
   grao(ctx, W, H);
   const alt = L.topo + 280;
   for (let y = 0; y < alt; y++) { ctx.fillStyle = `rgba(0,0,0,${(140 * (1 - y / alt) ** 1.5) / 255})`; ctx.fillRect(0, y, W, 1); }
@@ -1324,14 +1383,7 @@ function desenharFoto(formato, d, pc) {
     ctx.textAlign = "left"; ctx.fillStyle = AZUL_ARTE; ctx.fillRect(xr + 10, L.topo, 8, 64);
   }
   // manchete em caixa branca, de baixo para cima
-  const [bx0, bx1] = L.cx, padX = 59, padY = 34, largura = bx1 - bx0 - 2 * padX;
-  const palavras = d.titulo.replace(/(R\$|US\$|€) +/g, "$1 ").split(" ").filter(Boolean).map((w) => [w, TITULO_FOTO]);
-  // como na Onze: manchete em 3 linhas com letra grande; só vai a 4 linhas se não couber com letra de 84 px
-  let tam, linhas;
-  fora: for (const maxL of [3, L.linhas]) for (tam = maxL === 3 ? Math.min(L.maior, 104) : L.maior; tam >= (maxL === 3 ? 84 : 56); tam -= 4) {
-    ctx.font = FONTE_ARTE(tam); linhas = quebrarArte(ctx, palavras, largura); if (linhas.length <= maxL) break fora;
-  }
-  const passo = Math.round(tam * 1.04), by0 = L.base - (linhas.length * passo + 2 * padY);
+  ctx.font = FONTE_ARTE(tam);
   ctx.fillStyle = "#fff"; ctx.fillRect(bx0, by0, bx1 - bx0, L.base - by0);
   ctx.fillStyle = TITULO_FOTO; ctx.textBaseline = "top";
   linhas.forEach((l, i) => ctx.fillText(l.map((x) => x[0]).join(" "), bx0 + padX, by0 + padY + i * passo));
@@ -1348,7 +1400,7 @@ async function artesNoCelular(p) {
   const pc = await pecasDaMarca();
   const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
     : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
-  const d = { ...p, foto, chapeuDigitado: p.chapeu || "" };
+  const d = { ...p, foto, chapeuDigitado: p.chapeu || "", ponto: await pontoDaFoto(foto) };
   await document.fonts.load("700 30px Inter"); await document.fonts.load("300 30px Inter");
   const lista = Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]);
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
