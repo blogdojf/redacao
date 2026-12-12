@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797091776";
+const VERSAO_APP = "1797092296";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1462,10 +1462,10 @@ async function pacoteDaMateria(p) {
     box.innerHTML = `<b>O pacote completo das redes está sendo feito</b> (uns 2 minutos). <div class="acoes"><button class="b" type="button" id="pac-abrir">Acompanhar</button></div>`;
     $("#pac-abrir").onclick = () => abrir(s.pacote_id);
   } else if (s.publicada) {
-    box.innerHTML = `<b>A matéria já está no blog.</b> As legendas de cada rede e as artes saem sozinhas em até 5 minutos (você recebe o aviso). Se quiser agora: <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer as legendas agora</button></div>`;
+    box.innerHTML = `<b>A matéria já está no blog.</b> Toque para fazer as legendas de cada rede (com hashtags) e as 6 artes, em menos de 1 minuto. <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer as legendas e as artes</button></div>`;
     $("#pac-gerar").onclick = async (e) => { e.target.disabled = true; try { const { id } = await red("redes", {}, { pedido_id: p.id, titulo_idx: 0, fonte_url: s.link_blog, link_blog: s.link_blog }); abrir(id); } catch (err) { alertaForm(err.message); e.target.disabled = false; } };
   } else {
-    box.innerHTML = `Abaixo, só a chamada curta. <b>As legendas de cada rede e as artes</b> saem sozinhas quando a matéria for publicada no blog, já com o link (você recebe o aviso no celular). <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer as legendas agora</button></div>`;
+    box.innerHTML = `Abaixo, só a chamada curta. <b>As legendas de cada rede e as artes</b> saem quando você pedir. O melhor é pedir depois de publicar, para as legendas já saírem com o link do blog. <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer as legendas e as artes</button></div>`;
     $("#pac-gerar").onclick = () => { redesDe = { pedido_id: p.id }; acompanhando = null; aba = "redes"; mostrar(); };
   }
 }
