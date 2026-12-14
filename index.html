@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797092296";
+const VERSAO_APP = "1797245378";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1394,6 +1394,39 @@ function desenharFoto(formato, d, pc) {
   ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(etiqueta, bx0 + 44 + 24, by0 - 35);
   return cv;
 }
+// 14/12/2026 (JF: "incluir nesse pacote também artes para reels"): a camada dos Reels no padrão da Onze, com fundo
+// transparente, para pôr por cima do vídeo no editor (CapCut ou o do Instagram). Mesmas medidas do gerar_video.py --modelo onze.
+const AZUL_ONZE = "rgb(73,154,182)", MESES_ARTE = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+function desenharReelsVideo(d, pc) {
+  const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  for (let y = 0; y < 560; y++) { ctx.fillStyle = `rgba(0,0,0,${(110 * (1 - y / 560) ** 1.6) / 255})`; ctx.fillRect(0, y, W, 1); }
+  const q = new Date();
+  ctx.fillStyle = AZUL_ONZE; ctx.fillRect(112, 278, 8, 65);
+  ctx.fillStyle = "#fff"; ctx.textBaseline = "top"; ctx.textAlign = "left";
+  ctx.font = "300 34px Inter, sans-serif"; ctx.fillText(`${q.getDate()} | ${MESES_ARTE[q.getMonth()]}`, 130, 272);
+  ctx.font = "700 34px Inter, sans-serif"; ctx.fillText(d.cidade || "São Paulo", 130, 307);
+  const lw = 300, lh = Math.round(pc.logo.height * lw / pc.logo.width);
+  ctx.drawImage(pc.logo, 1002 - lw, 262, lw, lh);
+  // forma azul atrás da manchete: bloco de cantos bem redondos, aberto à direita no meio
+  const fw = 345, fh = 348, fx = 144, cy = 1300, fy = cy - 174;
+  const f = document.createElement("canvas"); f.width = fw; f.height = fh; const fc = f.getContext("2d");
+  fc.fillStyle = AZUL_ONZE; fc.globalAlpha = 240 / 255; fc.beginPath(); fc.roundRect(0, 0, fw, fh, fw * 0.30); fc.fill();
+  fc.globalAlpha = 1; fc.globalCompositeOperation = "destination-out"; fc.beginPath(); fc.roundRect(fw * 0.52, fh * 0.36, fw, fh * 0.28, fh * 0.10); fc.fill();
+  ctx.drawImage(f, fx, fy);
+  // manchete (com o chapéu, como a Onze faz) em faixas brancas, uma por linha
+  const texto = `${(d.chapeuDigitado || "").trim() ? d.chapeuDigitado.trim().toUpperCase().replace(/:$/, "") + ": " : ""}${d.titulo}`.replace(/(R\$|US\$|€) +/g, "$1 ");
+  ctx.font = FONTE_ARTE(46);
+  const linhas = quebrarArte(ctx, texto.split(" ").filter(Boolean).map((w) => [w]), 620);
+  const passo = 59, alt = 55, x0 = 201, pad = 12, y0 = cy - Math.round((linhas.length * passo - 4) / 2);
+  ctx.textBaseline = "middle";
+  linhas.forEach((l, i) => {
+    const t = l.map((x) => x[0]).join(" "), y = y0 + i * passo;
+    ctx.fillStyle = "#fff"; ctx.fillRect(x0, y, Math.round(ctx.measureText(t).width) + 2 * pad, alt);
+    ctx.fillStyle = TITULO_FOTO; ctx.fillText(t, x0 + pad, y + alt / 2 + 2);
+  });
+  return cv;
+}
 async function artesNoCelular(p) {
   if (!p.titulo.trim()) throw new Error("falta o título da arte");
   if (!p.foto) throw new Error("escolha uma foto (link, foto livre ou do celular)");
@@ -1402,7 +1435,7 @@ async function artesNoCelular(p) {
     : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
   const d = { ...p, foto, chapeuDigitado: p.chapeu || "", ponto: await pontoDaFoto(foto) };
   await document.fonts.load("700 30px Inter"); await document.fonts.load("300 30px Inter");
-  const lista = Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]);
+  const lista = [...Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]), ["reels-video", desenharReelsVideo(d, pc)]];
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
 }
@@ -1411,7 +1444,7 @@ function mostrarArtesCelular(artes) {
   artesGeradas = artes;
   const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [new File([artes[0].blob], artes[0].arquivo, { type: "image/png" })] }));
   $("#a-res").innerHTML = `<p class="mais">${podeCompartilhar ? "Toque em \"Salvar ou postar\" para guardar na galeria ou mandar direto para o Instagram, TikTok ou X." : "Toque e segure a imagem para salvar."}</p>
-    ${podeCompartilhar ? `<button class="b on" id="a-todas" type="button" style="margin-bottom:10px">Salvar ou postar as 6 de uma vez</button>` : ""}
+    ${podeCompartilhar ? `<button class="b on" id="a-todas" type="button" style="margin-bottom:10px">Salvar ou postar as 7 de uma vez</button>` : ""}
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${artes.map((a, i) =>
       `<div><img src="${a.url}" alt="arte ${esc(a.formato)}" style="width:100%;border-radius:6px;border:1px solid var(--line)">
       ${podeCompartilhar ? `<button class="cp" data-art="${i}" type="button" style="width:100%;margin-top:4px">${esc(a.formato)} · salvar ou postar</button>` : `<a class="mais" href="${a.url}" download="${esc(a.arquivo)}">${esc(a.formato)} · baixar</a>`}</div>`).join("")}</div>`;
@@ -1456,13 +1489,13 @@ async function pacoteDaMateria(p) {
   if (!$("#pacote-redes")) return;
   const abrir = (id) => { acompanhando = null; aba = "redes"; desenharMenu(); acompanhar(id); };
   if (s.pacote_id && s.status === "pronta") {
-    box.innerHTML = `<b>Pacote completo das redes pronto:</b> legenda de cada rede, horário de cada uma, roteiros, as 6 artes e os lembretes. <div class="acoes"><button class="b on" type="button" id="pac-abrir">Abrir o pacote das redes</button></div>`;
+    box.innerHTML = `<b>Pacote completo das redes pronto:</b> legenda de cada rede, horário de cada uma, roteiros, as 7 artes e os lembretes. <div class="acoes"><button class="b on" type="button" id="pac-abrir">Abrir o pacote das redes</button></div>`;
     $("#pac-abrir").onclick = () => abrir(s.pacote_id);
   } else if (s.pacote_id) {
     box.innerHTML = `<b>O pacote completo das redes está sendo feito</b> (uns 2 minutos). <div class="acoes"><button class="b" type="button" id="pac-abrir">Acompanhar</button></div>`;
     $("#pac-abrir").onclick = () => abrir(s.pacote_id);
   } else if (s.publicada) {
-    box.innerHTML = `<b>A matéria já está no blog.</b> Toque para fazer as legendas de cada rede (com hashtags) e as 6 artes, em menos de 1 minuto. <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer as legendas e as artes</button></div>`;
+    box.innerHTML = `<b>A matéria já está no blog.</b> Toque para fazer as legendas de cada rede (com hashtags) e as 7 artes, em menos de 1 minuto. <div class="acoes"><button class="b on" type="button" id="pac-gerar">Fazer as legendas e as artes</button></div>`;
     $("#pac-gerar").onclick = async (e) => { e.target.disabled = true; try { const { id } = await red("redes", {}, { pedido_id: p.id, titulo_idx: 0, fonte_url: s.link_blog, link_blog: s.link_blog }); abrir(id); } catch (err) { alertaForm(err.message); e.target.disabled = false; } };
   } else {
     box.innerHTML = `Abaixo, só a chamada curta. <b>As legendas de cada rede e as artes</b> saem quando você pedir. O melhor é pedir depois de publicar, para as legendas já saírem com o link do blog. <div class="acoes"><button class="b" type="button" id="pac-gerar">Fazer as legendas e as artes</button></div>`;
@@ -1551,7 +1584,7 @@ function mostrarRedes(p) {
         <label>Ou uma foto do ${LOCAL ? "computador" : "celular"}<input id="a-arq" type="file" accept="image/*"></label>
         <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (etiqueta vermelha)</span></label>
         <label>Parte da foto nas artes verticais<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
-        <button class="b on" style="min-height:44px">Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)</button></form><div id="a-res"></div></div>
+        <button class="b on" style="min-height:44px">Gerar as 7 artes (feed, story, reels, shorts, TikTok, X e a camada do vídeo de Reels)</button></form><div id="a-res"></div></div>
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
       <div class="acoes"><button class="b on" type="button" data-postar="feed" data-leg="${esc(igLeg)}">Postar no feed do Instagram</button><button class="b" type="button" data-postar="story" data-leg="">Postar no story</button></div>
@@ -1611,7 +1644,7 @@ ${ig.legenda || ""}` }, (f) => {
       if (!LOCAL) {
         const artes = await artesNoCelular({ titulo: $("#a-titulo").value, chapeu: $("#a-chapeu").value, plantao: $("#a-plantao").checked, foto: arq || $("#a-foto").value.trim(), foco: Number($("#a-foco").value) });
         mostrarArtesCelular(artes);
-        btn.disabled = false; btn.textContent = "Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)";
+        btn.disabled = false; btn.textContent = "Gerar as 7 artes (feed, story, reels, shorts, TikTok, X e a camada do vídeo de Reels)";
         return;
       }
       const resp = await fetch("/api/artes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
@@ -1621,9 +1654,9 @@ ${ig.legenda || ""}` }, (f) => {
       $("#a-res").innerHTML = `<p class="mais">Salvas em ${esc(j.pasta)}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${j.artes.map((a) =>
         `<a href="${esc(a.url)}" download="${esc(a.formato)}.png" style="text-decoration:none;color:inherit"><img src="${esc(a.url)}?t=${Date.now()}" alt="arte ${esc(a.formato)}" style="width:100%;border-radius:6px;border:1px solid var(--line)"><div class="mais">${esc(a.formato)} · baixar</div></a>`).join("")}</div>`;
     } catch (err) { $("#a-res").innerHTML = `<div class="alerta">Não deu: ${esc(err.message)}</div>`; }
-    btn.disabled = false; btn.textContent = "Gerar as 6 artes (feed, story, reels, shorts, TikTok, X)";
+    btn.disabled = false; btn.textContent = "Gerar as 7 artes (feed, story, reels, shorts, TikTok, X e a camada do vídeo de Reels)";
   };
-  // JF, 12/12/2026: arte e legendas saem juntas. Ao abrir o pacote, as 6 artes já são geradas sozinhas com o título
+  // JF, 12/12/2026: arte e legendas saem juntas. Ao abrir o pacote, as 7 artes já são geradas sozinhas com o título
   // e a foto da matéria (no próprio celular, sem custo). Se quiser outro título ou outra foto, é só trocar e gerar de novo.
   const btnArte = $("#fa").querySelector("button:not([type=button])");
   if (!LOCAL && localStorage.getItem("so_legendas") !== "1" && $("#a-titulo").value.trim() && $("#a-foto").value.trim() && btnArte) $("#fa").requestSubmit(btnArte);
