@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797245378";
+const VERSAO_APP = "1797268983";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1389,7 +1389,10 @@ function desenharFoto(formato, d, pc) {
   linhas.forEach((l, i) => ctx.fillText(l.map((x) => x[0]).join(" "), bx0 + padX, by0 + padY + i * passo));
   // etiqueta: "Blog do JF" (ou o chapéu digitado); vermelha no Plantão
   const etiqueta = (d.chapeuDigitado || "").trim() || (d.plantao ? "Plantão JF" : "Blog do JF");
-  ctx.font = FONTE_ARTE(58); const le = Math.round(ctx.measureText(etiqueta).width) + 48;
+  // chapéu comprido (até 30 letras) diminui a letra para caber na largura da caixa
+  let te = 58; ctx.font = FONTE_ARTE(te);
+  while (te > 34 && ctx.measureText(etiqueta).width + 48 > bx1 - bx0 - 44) { te -= 2; ctx.font = FONTE_ARTE(te); }
+  const le = Math.round(ctx.measureText(etiqueta).width) + 48;
   ctx.fillStyle = d.plantao ? ALERTA_ARTE : AZUL_ARTE; ctx.fillRect(bx0 + 44, by0 - 70, le, 70);
   ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(etiqueta, bx0 + 44 + 24, by0 - 35);
   return cv;
@@ -1577,7 +1580,7 @@ function mostrarRedes(p) {
     <div class="bloco" style="padding:10px 14px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="so-legendas" ${localStorage.getItem("so_legendas") === "1" ? "checked" : ""} style="width:22px;height:22px;flex:none"> Só as legendas: vou usar a arte da Onze (esconde as artes dos templates)</label></div>
     <div class="bloco" id="artes" ${localStorage.getItem("so_legendas") === "1" ? "hidden" : ""}><h2>Artes nos templates</h2>
       <form class="form" id="fa" style="max-width:none">
-        <label>Etiqueta em cima da manchete<input id="a-chapeu" value="" placeholder="Blog do JF (deixe vazio) ou escreva outra, ex.: ${esc(r.card?.chapeu || "Política")}"></label>
+        <label>Chapéu (vai na etiqueta em cima da manchete e na camada do Reels)<input id="a-chapeu" value="${esc(r.card?.chapeu || "")}" placeholder="vazio = etiqueta Blog do JF"></label>
         <label>Título da arte (até 4 linhas)<input id="a-titulo" value="${esc(r.card?.titulo)}"></label>
         <label>Foto: link da imagem<input id="a-foto" type="url" value="${esc(p.fonte_lida?.imagem || "")}" placeholder="https://... (foto da matéria no blog ou escolha uma foto livre abaixo)"></label>
         <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
