@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797268983";
+const VERSAO_APP = "1797272040";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -694,7 +694,7 @@ function textoPlantao(i, atualizacao) {
   const NL = String.fromCharCode(10), h = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
   const resumo = String(i.resumo || "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
   return [atualizacao ? "🚨 *PLANTÃO JF | ATUALIZAÇÃO* 🚨" : "🚨 *PLANTÃO JF* 🚨", "", i.titulo, "", ...(i.local ? [`📍 ${i.local}`] : []), `🕐 Atualizado às ${h}`, "",
-    ...(resumo ? [resumo, ""] : []), `${atualizacao ? "" : "Mais informações em instantes "}👉 [link do blog]`, "", "_Blog do JF_"].join(NL);
+    ...(resumo ? [resumo, ""] : []), `${atualizacao ? "" : "Mais informações em instantes "}👉 ${i.no_blog || "[link do blog]"}`, "", "_Blog do JF_"].join(NL);
 }
 async function blocoPlantao() {
   const caixa = $("#b-plantao"); if (!caixa) return;
