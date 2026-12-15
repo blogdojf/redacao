@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797272040";
+const VERSAO_APP = "1797364051";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -638,10 +638,13 @@ async function ligarBlog(p) {
   } catch (e) { sel.innerHTML = `<option value="">(não carregou: ${esc(e.message)})</option>`; }
   $("#bl-enviar").onclick = async (ev) => {
     const btn = ev.target, msg = $("#bl-msg");
+    // 15/12/2026: Pariquera foi ao ar com "[A APURAR: nomes dos eleitos]" no lide. Avisa antes de mandar.
+    const buracos = (String(p.resultado?.texto_md || "").match(/\[A APURAR[^\]]*\]/gi) || []);
+    if (buracos.length && !confirm(`Atenção: o texto ainda tem ${buracos.length} trecho(s) [A APURAR], que vão aparecer no site se você publicar assim:\n\n${buracos.slice(0, 3).map((x) => "• " + x.slice(0, 120)).join("\n")}\n\nNo painel do site, preencha ou apague antes de publicar. Mandar o rascunho mesmo assim?`)) return;
     btn.disabled = true; msg.textContent = "Mandando…";
     try {
       const res = await red("enviar_blog", {}, { pedido_id: p.id, titulo_idx: mexeuTitulo ? Number($("#bl-tit").value) : Number(sug?.titulo_idx ?? 0), categoria_id: $("#bl-cat").value || undefined });
-      msg.innerHTML = `✓ Rascunho criado no site.${res.url_editar ? ` <a href="${esc(res.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${(res.avisos || []).length ? " · Avisos: " + esc(res.avisos.join("; ")) : ""}`;
+      msg.innerHTML = `${buracos.length ? `<b style="color:#c0392b">⚠️ ${buracos.length} trecho(s) [A APURAR] no texto: tire antes de publicar.</b> ` : ""}✓ Rascunho criado no site.${res.url_editar ? ` <a href="${esc(res.url_editar)}" target="_blank" rel="noopener">Abrir no painel do site</a>` : ""}${(res.avisos || []).length ? " · Avisos: " + esc(res.avisos.join("; ")) : ""}`;
       btn.textContent = "Atualizar o rascunho no blog"; btn.disabled = false;
     } catch (e) { msg.textContent = "Não foi: " + e.message; btn.disabled = false; }
   };
