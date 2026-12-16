@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797364051";
+const VERSAO_APP = "1797427505";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1433,6 +1433,29 @@ function desenharReelsVideo(d, pc) {
   });
   return cv;
 }
+// Foto montada com duas imagens lado a lado (JF, 16/12/2026: Deltan|Dino e Bilhete Único|Nunes saíram cortadas na emenda).
+// Acha a emenda vertical no meio da foto; nas artes em pé usa uma metade inteira (esquerda ou direita, pelo campo "Parte da foto").
+// Calibrado: emenda de montagem cruza 90% ou mais da altura; foto comum fica abaixo de 60%. Sem custo, roda no aparelho.
+function acharEmenda(im) {
+  if (im.width / im.height < 1.3) return null;
+  const L = 240, A = Math.max(20, Math.round(L * im.height / im.width));
+  const c = document.createElement("canvas"); c.width = L; c.height = A;
+  const g = c.getContext("2d"); g.drawImage(im, 0, 0, L, A);
+  let px; try { px = g.getImageData(0, 0, L, A).data; } catch { return null; }
+  const lum = (x, y) => { const i = (y * L + x) * 4; return 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; };
+  const cols = [];
+  for (let x = 0; x < L - 1; x++) { let s = 0, n = 0; for (let y = 0; y < A; y++) { const d = Math.abs(lum(x, y) - lum(x + 1, y)); s += d; if (d > 18) n++; } cols.push([s / A, n / A]); }
+  const med = [...cols].map((c) => c[0]).sort((a, b) => a - b)[Math.floor(cols.length / 2)] || 1;
+  let best = -1; for (let x = Math.floor(L * 0.33); x < Math.floor(L * 0.67); x++) if (best < 0 || cols[x][0] > cols[best][0]) best = x;
+  return cols[best][0] / med >= 5 && cols[best][1] >= 0.75 ? (best + 1) / L : null;
+}
+function metadeDaFoto(im, corte, lado) {
+  const sx = Math.round(im.width * corte), m = Math.round(im.width * 0.015);
+  const x0 = lado === "esq" ? 0 : sx + m, x1 = lado === "esq" ? sx - m : im.width;
+  const c = document.createElement("canvas"); c.width = x1 - x0; c.height = im.height;
+  c.getContext("2d").drawImage(im, x0, 0, x1 - x0, im.height, 0, 0, x1 - x0, im.height);
+  return c;
+}
 async function artesNoCelular(p) {
   if (!p.titulo.trim()) throw new Error("falta o título da arte");
   if (!p.foto) throw new Error("escolha uma foto (link, foto livre ou do celular)");
@@ -1440,8 +1463,12 @@ async function artesNoCelular(p) {
   const foto = p.foto.startsWith("data:") ? await carregar(p.foto)
     : await carregar(URL.createObjectURL(await (await fetch(`${API_RED}?acao=imagem&url=${encodeURIComponent(p.foto)}`, { headers: { "x-chave": chave } })).blob()));
   const d = { ...p, foto, chapeuDigitado: p.chapeu || "", ponto: await pontoDaFoto(foto) };
+  // montagem lado a lado: nas artes em pé vai só uma metade ("esquerda" no campo = metade da esquerda; centro ou direita = da direita)
+  const corte = acharEmenda(foto);
+  let dPe = d;
+  if (corte) { const meia = metadeDaFoto(foto, corte, Number(p.foco) === 0 ? "esq" : "dir"); dPe = { ...d, foto: meia, foco: 0.5, ponto: await pontoDaFoto(meia) }; }
   await document.fonts.load("700 30px Inter"); await document.fonts.load("300 30px Inter");
-  const lista = [...Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, d, pc)]), ["reels-video", desenharReelsVideo(d, pc)]];
+  const lista = [...Object.keys(LAYOUTS_FOTO).map((f) => [f, desenharFoto(f, LAYOUTS_FOTO[f].W / LAYOUTS_FOTO[f].H < 1.2 ? dPe : d, pc)]), ["reels-video", desenharReelsVideo(d, pc)]];
   const nome = d.titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   return Promise.all(lista.map(([f, cv]) => new Promise((ok) => cv.toBlob((b) => ok({ formato: f, blob: b, arquivo: `${nome}-${f}.png`, url: URL.createObjectURL(b) }), "image/png"))));
 }
@@ -1589,7 +1616,7 @@ function mostrarRedes(p) {
         <div><button type="button" class="b" id="a-buscar">Buscar fotos livres para esta notícia</button><div id="a-fotos"></div><div id="a-cred" class="mais"></div></div>
         <label>Ou uma foto do ${LOCAL ? "computador" : "celular"}<input id="a-arq" type="file" accept="image/*"></label>
         <label><span><input type="checkbox" id="a-plantao" ${r.card?.plantao ? "checked" : ""} style="width:auto"> Plantão JF (etiqueta vermelha)</span></label>
-        <label>Parte da foto nas artes verticais<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
+        <label>Parte da foto nas artes verticais (foto com duas imagens lado a lado: escolha a pessoa; centro = a da direita)<select id="a-foco"><option value="0">esquerda</option><option value="0.5" selected>centro</option><option value="1">direita</option></select></label>
         <button class="b on" style="min-height:44px">Gerar as 7 artes (feed, story, reels, shorts, TikTok, X e a camada do vídeo de Reels)</button></form><div id="a-res"></div></div>
     <div class="bloco"><h2>Instagram <small class="mais">${esc(ig.horario)}</small></h2>
       <div class="campo"><span>Legenda</span><span style="white-space:pre-line">${esc(igLeg)}</span>${cp(igLeg)}</div>
