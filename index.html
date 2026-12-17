@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797515795";
+const VERSAO_APP = "1797518273";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -797,8 +797,11 @@ async function telaChecklist(tirar) {
       ${ok.length ? `<p class="mais" style="margin-top:10px">✅ ${ok.map((i) => esc(i.nome)).join(" · ")}</p>` : ""}</div>`;
   };
   $("#main").innerHTML = `<p class="mais" style="margin:0 0 12px">${d.posts} posts hoje · ${faltam.length ? `faltam ${faltam.length} itens` : "checklist completo"}. Duas sugestões por item, das notícias das últimas 20 h que ainda não estão no blog.</p>
-    <div class="rk">${["Temas", "Capital", "Estado"].map(bloco).join("")}</div>`;
-  const todas = d.itens.flatMap((i) => i.sugestoes);
+    <div class="rk">${["Temas", "Capital", "Estado"].map(bloco).join("")}
+    ${(d.menores || []).length ? `<div class="bloco"><h2><span>Cidades menores</span><small class="mais">${d.menores.length} regiões</small></h2>
+      <p class="mais">Cidades que não são sede e que o blog não noticiou nos últimos 14 dias, até 4 por região (mesmo nas regiões já feitas).</p>
+      ${d.menores.map((m) => `<p style="margin:12px 0 4px"><b>${esc(m.regiao)}</b></p><ol>${m.itens.map(item).join("")}</ol>`).join("")}</div>` : ""}</div>`;
+  const todas = [...d.itens.flatMap((i) => i.sugestoes), ...(d.menores || []).flatMap((m) => m.itens)];
   document.querySelectorAll("[data-esc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const i = todas.find((x) => x.id == a.dataset.esc); rascunho = { fonte_url: i.url, ronda_item_id: i.id, titulo: i.titulo }; aba = "redator"; mostrar(); });
   document.querySelectorAll("[data-tirar]").forEach((a) => a.onclick = (e) => { e.preventDefault(); telaChecklist(a.dataset.tirar).catch((er) => { $("#main").innerHTML = `<div class="vazio">Não consegui tirar (${esc(er.message)}).</div>`; }); });
 }
