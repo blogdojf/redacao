@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797518273";
+const VERSAO_APP = "1797535889";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -394,7 +394,7 @@ function telaRedator() {
     } catch (err) { btn.disabled = false; btn.textContent = "Gerar matéria"; alertaForm(err.message); }
   };
 }
-const PEGADA = [["padrao", "padrão do blog"], ["humana", "mais humana"], ["urgente", "mais urgente"], ["explicativa", "mais explicativa"], ["informal", "informal"], ["ironica", "irônica"], ["analise", "Análise JF"]];
+const PEGADA = [["padrao", "padrão do blog"], ["humana", "mais humana"], ["urgente", "mais urgente"], ["explicativa", "mais explicativa"], ["informal", "informal"], ["ironica", "irônica"], ["analise", "Opinião JF"]];
 let pegada = "padrao";
 const NOME_FORMATO = (k) => (FORMATOS.find(([f]) => f === k) || [k, k])[1];
 function escolherFormato(k) { formato = k; document.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.f === k)); }
