@@ -32,7 +32,7 @@ h1 b{color:var(--graf)}
 nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
 nav button{background:transparent;color:#fff;border:0;padding:10px 12px;flex:none;font:600 15px Inter;border-radius:8px 8px 0 0;cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-#grupos{display:flex;justify-content:space-between;gap:2px;overflow:visible}#grupos button{padding:10px 8px;text-align:center}@media (max-width:430px){#grupos button{font-size:13.5px;padding:10px 6px}}
+#grupos{display:flex;justify-content:space-between;gap:2px;overflow:visible}#grupos button{padding:10px 8px;text-align:center}@media (max-width:430px){#grupos{gap:0}#grupos button{font-size:13px;padding:10px 3px}}
 .sub{display:flex;gap:6px;overflow-x:auto;background:var(--bg);margin:0 calc(-1*max(4vw,14px));padding:10px max(4vw,14px) 4px}
 .sub button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:600 14px Inter;cursor:pointer;min-height:38px}
 .sub button[aria-selected=true]{background:var(--graf);color:#fff;border-color:var(--graf)}
@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797944661";
+const VERSAO_APP = "1797948725";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -506,7 +506,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras", "diarios"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -526,7 +526,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras", "diarios"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -1025,16 +1025,44 @@ async function telaVotacoes(todas = false) {
 
 // ---------- Lupa das Compras (pedido do JF, 21/12/2026): preços dos diários oficiais das prefeituras comparados entre cidades ----------
 const API_LUPA = API.replace("ronda-api", "lupa");
-async function lupaApi(acao) {
-  const r = await fetch(`${API_LUPA}?acao=${acao}`, { headers: { "x-chave": chave } });
+async function lupaApi(acao, params = {}) {
+  const r = await fetch(`${API_LUPA}?${new URLSearchParams({ acao, ...params })}`, { headers: { "x-chave": chave } });
   const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
 }
 const reais = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const vezesTxt = (v) => v ? Number(v).toFixed(1).replace(".", ",") + "x" : "";
+// Aba própria dos diários oficiais (JF, 22/12/2026: "tem que ter uma aba só pra isso... igual a dos diários oficiais que eu não achei hoje")
+async function telaDiarios() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os diários oficiais…</div></div>`;
+  const d = await lupaApi("diarios");
+  const n = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const br = (x) => String(x || "").split("-").reverse().slice(0, 2).join("/");
+  const cartao = (x, k) => `<div class="bloco" style="margin-bottom:10px"><h2><span>${esc(x.cidade)}</span><small class="mais">${br(x.data)}</small></h2>
+    ${x.trechos.map((t) => `<p style="margin:6px 0">${t.busca ? `<b>${esc(t.busca)}:</b> ` : ""}…${esc(t.texto)}…</p>`).join("")}
+    ${x.precos.length ? `<div class="mais" style="margin-top:6px"><b>Compras com preço:</b> ${x.precos.map((p) => `${esc(p.produto)} a ${reais(p.preco)}/${esc(p.unidade)}`).join(" · ")}</div>` : ""}
+    <div class="acoes" style="margin-top:8px"><a class="b on" href="${esc(x.pdf)}" target="_blank" rel="noopener">Abrir o diário</a>${x.trechos.length || x.precos.length ? `<button class="b" type="button" data-diaesc="${k}">Escrever matéria</button>` : ""}</div></div>`;
+  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.itens.length} diários de prefeituras dos últimos 3 dias, os mais fortes primeiro. Os trechos vêm cortados: abra o diário para ler o ato inteiro.</p>
+    <input id="dia-q" type="search" placeholder="Filtrar por cidade ou assunto" aria-label="Filtrar diários" style="width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;font:inherit;margin-bottom:10px">
+    ${d.estado.length ? `<details class="bloco" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Diário Oficial do Estado</b> <span class="mais">${d.estado.length}</span></summary>${d.estado.map((e) => `<p style="margin:8px 0"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.titulo.replace(/^Diário Oficial de SP · /, ""))}</a></p>`).join("")}</details>` : ""}
+    <div id="dia-l"></div>`;
+  const desenhar = () => {
+    const q = n($("#dia-q").value.trim());
+    const l = d.itens.map((x, k) => [x, k]).filter(([x]) => !q || n(x.cidade + " " + x.trechos.map((t) => t.busca + " " + t.texto).join(" ") + " " + x.precos.map((p) => p.produto).join(" ")).includes(q));
+    $("#dia-l").innerHTML = l.slice(0, 80).map(([x, k]) => cartao(x, k)).join("") || `<div class="vazio">Nenhum diário com isso nos últimos 3 dias.</div>`;
+    $("#dia-l").querySelectorAll("[data-diaesc]").forEach((b) => b.onclick = () => {
+      const x = d.itens[b.dataset.diaesc], NL = String.fromCharCode(10);
+      rascunho = { fonte_url: x.pdf, titulo: `Diário Oficial de ${x.cidade}`, fonte_texto: [`Diário Oficial de ${x.cidade}, ${x.data}. Documento: ${x.pdf}`, ...x.trechos.map((t) => `Trecho (${t.busca}): ${t.texto}`), ...x.precos.map((p) => `Compra: ${p.produto}, ${reais(p.preco)} por ${p.unidade}${p.quantidade ? `, quantidade ${p.quantidade}` : ""}${p.fornecedor ? `, fornecedor ${p.fornecedor}` : ""}`), "", "CUIDADOS: os trechos vêm cortados. Use só o que está escrito acima, não acuse ninguém de crime e deixe [A APURAR] para a resposta da prefeitura."].join(NL) };
+      aba = "redator"; mostrar();
+    });
+  };
+  $("#dia-q").oninput = desenhar; desenhar();
+}
 async function telaCompras() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo a Lupa das Compras…</div></div>`;
   const d = await lupaApi("lista");
-  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.diarios} diários oficiais lidos · ${d.itens} compras com preço unitário · a Lupa lê os diários das prefeituras de SP (Querido Diário) toda manhã e apita no celular quando um preço passa de 2x a mediana de pelo menos 3 outras cidades.</p>
+  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.diarios} documentos lidos · ${d.itens} preços · prefeituras, câmaras e Estado, lidos toda madrugada nos diários oficiais e no portal nacional de compras (PNCP). Apita no celular quando um preço passa de 2x o preço do meio (mediana) de pelo menos 3 outras cidades.</p>
+    <form class="acoes" id="lupa-f" style="margin-bottom:10px"><input id="lupa-q" type="search" placeholder="Procurar produto ou cidade: gasolina, café, Jaguariúna…" aria-label="Procurar compra" style="flex:1;min-width:200px;min-height:40px;padding:0 12px;font:inherit"><button class="b on" type="submit">Procurar</button></form>
+    <div id="lupa-res"></div>
     <div class="alerta" style="margin:6px 0 12px">Preço acima da média não é crime por si só: pode ser quantidade pequena, frete, marca ou especificação diferente. Antes de publicar, abra o diário, confira o item e ouça a prefeitura.</div>
     <div class="bloco" style="margin-bottom:14px"><h2><span>Preços acima do normal</span><small class="mais">${d.suspeitos.length}</small></h2>
     ${d.suspeitos.length ? d.suspeitos.map((x) => `<div style="border-top:1px solid #ddd;padding:8px 0">
@@ -1048,9 +1076,18 @@ async function telaCompras() {
     ${d.recentes.map((x) => `<div style="border-top:1px solid #eee;padding:6px 0"><b>${esc(x.cidade)}</b>: ${esc(x.produto)} · ${reais(x.preco)}/${esc(x.unidade)}
       <span class="mais"><a href="#" data-lupaesc="${x.id}">escrever</a> ${x.n_cidades ? `· mediana ${reais(x.mediana)} em ${x.n_cidades} cidade${x.n_cidades > 1 ? "s" : ""} (${vezesTxt(x.vezes)})` : "· sem comparação ainda"} · ${esc(x.data || "")} · <a href="${esc(x.pdf_url)}" target="_blank" rel="noopener">diário</a></span></div>`).join("")}</div>`;
   // 21/12/2026 (JF: "vai virar post sim"): o caso escolhido vai para o Redator com os números e o lembrete de ouvir o órgão
-  $("#main").querySelectorAll("[data-lupaesc]").forEach((b) => b.onclick = (e) => {
+  let achados = [];
+  $("#lupa-f").onsubmit = async (e) => {
+    e.preventDefault(); const q = $("#lupa-q").value.trim(); if (q.length < 2) return;
+    $("#lupa-res").innerHTML = `<p class="mais">Procurando…</p>`;
+    try { achados = (await lupaApi("procurar", { q })).itens; } catch (err) { $("#lupa-res").innerHTML = `<p class="mais">Não deu para procurar (${esc(err.message)}).</p>`; return; }
+    $("#lupa-res").innerHTML = `<div class="bloco" style="margin-bottom:14px"><h2><span>${esc(q)}</span><small class="mais">${achados.length}</small></h2>${achados.length ? `<p class="mais" style="margin-top:0">Do mais caro para o mais barato. Compare só produto e unidade iguais.</p>` + achados.map((x) => `<div style="border-top:1px solid #eee;padding:6px 0"><b>${reais(x.preco)}</b>/${esc(x.unidade)} · ${esc(x.produto)} · <b>${esc(x.cidade)}</b>
+      <div class="mais">${x.quantidade ? Number(x.quantidade).toLocaleString("pt-BR") + " " + esc(x.unidade) + " · " : ""}${x.fornecedor ? esc(x.fornecedor) + " · " : ""}${esc(x.ato)} · ${esc(x.data || "")} · <a href="${esc(x.pdf_url)}" target="_blank" rel="noopener">documento</a> · <a href="#" data-lupaesc="${x.id}">escrever</a></div></div>`).join("") : `<p class="mais">Nenhuma compra lida com esse nome ainda.</p>`}</div>`;
+    ligar();
+  };
+  const ligar = () => $("#main").querySelectorAll("[data-lupaesc]").forEach((b) => b.onclick = (e) => {
     e.preventDefault();
-    const x = [...d.suspeitos, ...d.recentes].find((i) => i.id == b.dataset.lupaesc);
+    const x = [...d.suspeitos, ...d.recentes, ...achados].find((i) => i.id == b.dataset.lupaesc);
     const NL = String.fromCharCode(10);
     const outras = (x.outras || []).map((o) => `- ${o.cidade}: ${reais(o.preco)} por ${x.unidade} (${o.data}, ${o.url})`).join(NL);
     rascunho = { fonte_url: x.pdf_url, titulo: `${x.cidade} pagou ${reais(x.preco)} por ${x.produto}`, fonte_texto: [
@@ -1066,6 +1103,7 @@ async function telaCompras() {
     ].filter(Boolean).join(NL) };
     aba = "redator"; mostrar();
   });
+  ligar();
 }
 
 // ---------- Agenda das cidades (pedido do JF, 08/12/2026): aniversário e padroeiro dos 645 municípios ----------
@@ -1770,13 +1808,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   desenharMenu();
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras", "diarios"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") { telaTradutor(); return microfones(); }
   if (aba === "buscar") { telaBuscar(); return microfones(); }
+  if (aba === "diarios") return telaDiarios().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir os diários oficiais (${esc(e.message)}).</div>`; });
   if (aba === "compras") return telaCompras().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a Lupa das Compras (${esc(e.message)}).</div>`; });
   if (aba === "cidades") return telaCidades().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a agenda das cidades (${esc(e.message)}).</div>`; });
   if (aba === "votacoes") return telaVotacoes().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir as votações (${esc(e.message)}).</div>`; });
@@ -1808,6 +1847,7 @@ async function iniciar() {
     const h = decodeURIComponent(location.hash || "");
     if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
     if (h === "#votacoes") { aba = "votacoes"; history.replaceState(null, "", location.pathname); }
+    if (h === "#diarios") { aba = "diarios"; history.replaceState(null, "", location.pathname); }
     if (h === "#compras") { aba = "compras"; history.replaceState(null, "", location.pathname); }
     if (h === "#cidades") { aba = "cidades"; history.replaceState(null, "", location.pathname); }
     if (h === "#checklist") { aba = "checklist"; history.replaceState(null, "", location.pathname); }
@@ -1820,9 +1860,10 @@ async function iniciar() {
 
 const SECAO_ABA = { curiosidades: "curiosidade", bastidores: "bastidor", repercussao: "repercussao", mundo: "mundo" };
 let secaoAba = "";
-// Menu em 5 seções; cada seção lembra a última aba usada
+// Menu em 6 seções (Compras ganhou a dela em 22/12/2026, pedido do JF); cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["checklist", "Checklist"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["compras", "Compras"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["checklist", "Checklist"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["lupa", "Diários", [["compras", "Preços"], ["diarios", "Diários oficiais"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
@@ -1833,7 +1874,7 @@ const grupoDe = (a) => (GRUPOS.find(([, , abas]) => abas.some(([k]) => k === a))
 function desenharMenu() {
   const [g, , abas] = grupoDe(aba); ultimaDo[g] = aba;
   $("#grupos").innerHTML = GRUPOS.map(([k, n]) => `<button role="tab" data-grupo="${k}" aria-selected="${k === g}">${n}</button>`).join("");
-  $("#sub").innerHTML = abas.map(([k, n]) => `<button role="tab" data-aba="${k}" aria-selected="${k === aba}">${n}</button>`).join("");
+  $("#sub").hidden = abas.length < 2; $("#sub").innerHTML = abas.map(([k, n]) => `<button role="tab" data-aba="${k}" aria-selected="${k === aba}">${n}</button>`).join("");
   document.querySelectorAll("#grupos button").forEach((b) => b.onclick = () => { const gr = GRUPOS.find(([k]) => k === b.dataset.grupo); aba = ultimaDo[gr[0]] || gr[2][0][0]; mostrar(); });
   document.querySelectorAll("#sub button").forEach((b) => b.onclick = () => { aba = b.dataset.aba; mostrar(); });
 }
