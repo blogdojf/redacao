@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797535889";
+const VERSAO_APP = "1797944661";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -506,7 +506,7 @@ async function acompanhar(id) {
     let p; try { p = await red("pedido", { id }); } catch { await new Promise((r) => setTimeout(r, 4000)); continue; }
     if (p.status === "pronta") return mostrarResultado(p);
     if (p.status === "erro") { $("#main").innerHTML = `<div class="alerta">Deu erro: ${esc(p.erro)}</div>`; return; }
-    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
+    if (["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba)) $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div><b>${esc(p.etapa_msg || "na fila")}</b><div class="mais">pedido ${id} · ${esc(p.status)}</div></div></div>`;
     await new Promise((r) => setTimeout(r, 4000));
   }
 }
@@ -526,7 +526,7 @@ const textoPuro = (t) => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace
 const cp = (txt, rot = "Copiar") => `<button class="cp" data-cp="${esc(txt)}">${rot}</button>`;
 
 function mostrarResultado(p) {
-  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba)) return;
+  if (!["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba)) return;
   if (p.tipo === "redes") return mostrarRedes(p);
   if (p.tipo === "transcricao") { const r = p.resultado || {}; ultimaTransc = { titulo: r.titulo, link: r.link, texto: r.texto, arquivo: `${Math.round(r.duracao || 0)} s de áudio${r.falantes > 1 ? ` · ${r.falantes} falantes` : ""}` }; aba = "transcritor"; return mostrar(); }
   const r = p.resultado || {}, c = p.conferencia || {}, a = p.apuracao;
@@ -961,12 +961,12 @@ async function edicaoNewsletter(cod, refazer = false) {
 }
 
 // ---------- Alertas ----------
-const TIPOS_ALERTA = [["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
-  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 8 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 8 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["curiosidade", "Curiosidades", "curiosidade que mexe com o bolso ou a rotina de muita gente ou que todo mundo vai comentar (nota 8 ou mais)"], ["bastidor", "Bastidores da política", "briga, recado, racha ou aliança entre políticos conhecidos, com os nomes (nota 8 ou mais)"], ["repercussao", "Repercussão", "caso que todo mundo comenta, com fato novo: famoso absolvido, condenado, preso, denunciado (nota 8 ou mais)"], ["camara", "Votação na câmara", "vereadores de qualquer cidade de SP ou deputados da Alesp aprovaram, rejeitaram, derrubaram veto ou cassaram (nota 7 ou mais)"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
+const TIPOS_ALERTA = [["cidade", "Cobrança nas cidades", "problema em qualquer município de SP que a prefeitura, a câmara ou um serviço público causou ou não resolveu (nota 7 ou mais; passa na frente dos outros)"], ["plantao", "Plantão JF", "notícia urgente de São Paulo (nota máxima)"], ["transito", "Trânsito e acidentes", "acidente grave, interdição, pane no metrô ou trem, em todo o estado (nota 7 ou mais)"],
+  ["brasil", "Brasil", "decisão do presidente, nomeação, STF, votação no Congresso (nota 9 ou mais)"], ["mundo", "Mundo", "grande acontecimento internacional (nota 9 ou mais)"], ["nota9", "Nota 9 ou 10", "qualquer notícia muito forte que não caiu nos outros"], ["curiosidade", "Curiosidades", "curiosidade que mexe com o bolso ou a rotina de muita gente ou que todo mundo vai comentar (nota 9 ou mais)"], ["bastidor", "Bastidores da política", "briga, recado, racha ou aliança entre políticos conhecidos, com os nomes (nota 8 ou mais)"], ["repercussao", "Repercussão", "caso que todo mundo comenta, com fato novo: famoso absolvido, condenado, preso, denunciado (nota 9 ou mais)"], ["camara", "Votação na câmara", "vereadores de qualquer cidade de SP ou deputados da Alesp aprovaram, rejeitaram, derrubaram veto ou cassaram (nota 7 ou mais)"], ["operacao", "Operações policiais", "operação da Polícia Federal grande no país ou qualquer uma no estado de SP; operações da Polícia Civil, PM, Gaeco e Receita em SP (nota 7 ou mais)"], ["votacao", "Votações", "votação de mérito na Câmara dos Deputados, no Senado, na Alesp e na Câmara Municipal, com o voto de cada um"]];
 async function telaAlertas() {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo os alertas…</div></div>`;
   const d = await api("alertas");
-  const rotulo = (i) => i.plantao ? "PLANTÃO" : i.alerta === "operacao" ? "OPERAÇÃO" : i.alerta === "curiosidade" ? "CURIOSIDADE" : i.alerta === "bastidor" ? "BASTIDOR" : i.alerta === "repercussao" ? "REPERCUSSÃO" : i.alerta === "transito" ? "TRÂNSITO" : i.alerta === "brasil" ? "BRASIL" : i.alerta === "mundo" ? "MUNDO" : "NOTA " + i.nota;
+  const rotulo = (i) => i.plantao ? "PLANTÃO" : i.alerta === "cidade" ? "COBRANÇA" : i.alerta === "camara" ? "VOTAÇÃO NA CÂMARA" : i.alerta === "operacao" ? "OPERAÇÃO" : i.alerta === "curiosidade" ? "CURIOSIDADE" : i.alerta === "bastidor" ? "BASTIDOR" : i.alerta === "repercussao" ? "REPERCUSSÃO" : i.alerta === "transito" ? "TRÂNSITO" : i.alerta === "brasil" ? "BRASIL" : i.alerta === "mundo" ? "MUNDO" : "NOTA " + i.nota;
   $("#main").innerHTML = `<div class="bloco" style="margin-bottom:14px"><h2>O que apita no celular</h2>
     ${TIPOS_ALERTA.map(([k, n, x]) => `<label style="display:flex;gap:10px;align-items:start;margin:8px 0;cursor:pointer"><input type="checkbox" data-tipo="${k}" ${d.tipos.includes(k) ? "checked" : ""} style="width:22px;height:22px;margin-top:2px"><span><b>${n}</b><br><span class="mais">${x}</span></span></label>`).join("")}
     <p class="mais" id="al-msg">A IA marca o tipo de cada notícia; no máximo 3 avisos por rodada, para o celular não virar sirene.</p></div>
@@ -1021,6 +1021,51 @@ async function telaVotacoes(todas = false) {
   $("#vot-merito").onclick = () => telaVotacoes(false);
   $("#vot-todas").onclick = () => telaVotacoes(true);
   $("#main").querySelectorAll("[data-votcp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(textoVotacao(d.itens[b.dataset.votcp])); b.textContent = "Copiado"; } catch { b.textContent = "Não copiou"; } });
+}
+
+// ---------- Lupa das Compras (pedido do JF, 21/12/2026): preços dos diários oficiais das prefeituras comparados entre cidades ----------
+const API_LUPA = API.replace("ronda-api", "lupa");
+async function lupaApi(acao) {
+  const r = await fetch(`${API_LUPA}?acao=${acao}`, { headers: { "x-chave": chave } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
+}
+const reais = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const vezesTxt = (v) => v ? Number(v).toFixed(1).replace(".", ",") + "x" : "";
+async function telaCompras() {
+  $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo a Lupa das Compras…</div></div>`;
+  const d = await lupaApi("lista");
+  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.diarios} diários oficiais lidos · ${d.itens} compras com preço unitário · a Lupa lê os diários das prefeituras de SP (Querido Diário) toda manhã e apita no celular quando um preço passa de 2x a mediana de pelo menos 3 outras cidades.</p>
+    <div class="alerta" style="margin:6px 0 12px">Preço acima da média não é crime por si só: pode ser quantidade pequena, frete, marca ou especificação diferente. Antes de publicar, abra o diário, confira o item e ouça a prefeitura.</div>
+    <div class="bloco" style="margin-bottom:14px"><h2><span>Preços acima do normal</span><small class="mais">${d.suspeitos.length}</small></h2>
+    ${d.suspeitos.length ? d.suspeitos.map((x) => `<div style="border-top:1px solid #ddd;padding:8px 0">
+      <b>${esc(x.cidade)}</b>: ${esc(x.produto)} a <b style="color:#8a1c12">${reais(x.preco)}</b> por ${esc(x.unidade)} · <b>${vezesTxt(x.vezes)}</b> a mediana de ${reais(x.mediana)} em ${x.n_cidades} cidades
+      <div class="mais">${esc(x.ato)}${x.fornecedor ? " · " + esc(x.fornecedor) : ""}${x.quantidade ? " · " + Number(x.quantidade).toLocaleString("pt-BR") + " " + esc(x.unidade) : ""} · ${esc(x.data || "")} · <a href="${esc(x.pdf_url)}" target="_blank" rel="noopener">abrir o diário</a></div>
+      ${x.trecho ? `<div class="mais" style="font-style:italic">"${esc(x.trecho)}"</div>` : ""}
+      ${(x.outras || []).length ? `<div class="mais">Outras cidades: ${x.outras.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.cidade)} ${reais(o.preco)}</a>`).join(" · ")}</div>` : ""}
+      <div class="acoes" style="margin-top:6px"><button class="b on" type="button" data-lupaesc="${x.id}">Escrever matéria</button></div></div>`).join("")
+      : `<div class="mais">Nenhum por enquanto. A comparação precisa de base: quanto mais diários lidos, mais produtos dá para comparar.</div>`}</div>
+    <div class="bloco"><h2><span>Últimas compras lidas</span><small class="mais">${d.recentes.length}</small></h2>
+    ${d.recentes.map((x) => `<div style="border-top:1px solid #eee;padding:6px 0"><b>${esc(x.cidade)}</b>: ${esc(x.produto)} · ${reais(x.preco)}/${esc(x.unidade)}
+      <span class="mais"><a href="#" data-lupaesc="${x.id}">escrever</a> ${x.n_cidades ? `· mediana ${reais(x.mediana)} em ${x.n_cidades} cidade${x.n_cidades > 1 ? "s" : ""} (${vezesTxt(x.vezes)})` : "· sem comparação ainda"} · ${esc(x.data || "")} · <a href="${esc(x.pdf_url)}" target="_blank" rel="noopener">diário</a></span></div>`).join("")}</div>`;
+  // 21/12/2026 (JF: "vai virar post sim"): o caso escolhido vai para o Redator com os números e o lembrete de ouvir o órgão
+  $("#main").querySelectorAll("[data-lupaesc]").forEach((b) => b.onclick = (e) => {
+    e.preventDefault();
+    const x = [...d.suspeitos, ...d.recentes].find((i) => i.id == b.dataset.lupaesc);
+    const NL = String.fromCharCode(10);
+    const outras = (x.outras || []).map((o) => `- ${o.cidade}: ${reais(o.preco)} por ${x.unidade} (${o.data}, ${o.url})`).join(NL);
+    rascunho = { fonte_url: x.pdf_url, titulo: `${x.cidade} pagou ${reais(x.preco)} por ${x.produto}`, fonte_texto: [
+      `PAUTA DA LUPA DAS COMPRAS (levantamento próprio do Blog do JF em diários e portais oficiais).`,
+      `Órgão: ${x.cidade}. Ato: ${x.ato || "compra"}${x.fornecedor ? `. Fornecedor: ${x.fornecedor}` : ""}. Data do diário: ${x.data || "?"}.`,
+      `Item: ${x.produto}. Preço unitário pago: ${reais(x.preco)} por ${x.unidade}${x.quantidade ? `. Quantidade: ${x.quantidade}` : ""}.`,
+      x.trecho ? `Trecho do documento: "${x.trecho}"` : "",
+      x.n_cidades ? `Comparação: mediana de ${reais(x.mediana)} por ${x.unidade} em ${x.n_cidades} outras cidades (${vezesTxt(x.vezes)} a mediana).` : "",
+      outras ? `Preços pagos por outras cidades pelo mesmo item:${NL}${outras}` : "",
+      `Documento oficial: ${x.pdf_url}`,
+      ``,
+      `CUIDADOS: preço acima da média não prova irregularidade (quantidade, frete, marca e especificação mudam o preço). Não acuse ninguém de crime. Diga que o Blog do JF procurou o órgão e deixe [A APURAR] para a resposta. Use só os números acima.`,
+    ].filter(Boolean).join(NL) };
+    aba = "redator"; mostrar();
+  });
 }
 
 // ---------- Agenda das cidades (pedido do JF, 08/12/2026): aniversário e padroeiro dos 645 municípios ----------
@@ -1725,13 +1770,14 @@ ${ig.legenda || ""}` }, (f) => {
 
 function mostrar() {
   desenharMenu();
-  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades"].includes(aba);
+  $("#filtros").hidden = ["redator", "editor", "historico", "redes", "transcritor", "rankings", "primeiro", "boletim", "tradutor", "buscar", "alertas", "newsletter", "politica", "votacoes", "cidades", "compras"].includes(aba);
   if (aba === "redator") { telaRedator(); return microfones(); }
   if (aba === "editor") { telaEditor(); return microfones(); }
   if (aba === "redes") return telaRedes();
   if (aba === "transcritor") return telaTranscritor();
   if (aba === "tradutor") { telaTradutor(); return microfones(); }
   if (aba === "buscar") { telaBuscar(); return microfones(); }
+  if (aba === "compras") return telaCompras().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a Lupa das Compras (${esc(e.message)}).</div>`; });
   if (aba === "cidades") return telaCidades().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a agenda das cidades (${esc(e.message)}).</div>`; });
   if (aba === "votacoes") return telaVotacoes().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir as votações (${esc(e.message)}).</div>`; });
   if (aba === "politica") return telaPolitica().catch((e) => { if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui abrir a política do dia (${esc(e.message)}).</div>`; });
@@ -1762,6 +1808,7 @@ async function iniciar() {
     const h = decodeURIComponent(location.hash || "");
     if (h === "#politica") { aba = "politica"; history.replaceState(null, "", location.pathname); }
     if (h === "#votacoes") { aba = "votacoes"; history.replaceState(null, "", location.pathname); }
+    if (h === "#compras") { aba = "compras"; history.replaceState(null, "", location.pathname); }
     if (h === "#cidades") { aba = "cidades"; history.replaceState(null, "", location.pathname); }
     if (h === "#checklist") { aba = "checklist"; history.replaceState(null, "", location.pathname); }
     if (h === "#boletim") { aba = "boletim"; history.replaceState(null, "", location.pathname); }
@@ -1775,7 +1822,7 @@ const SECAO_ABA = { curiosidades: "curiosidade", bastidores: "bastidor", repercu
 let secaoAba = "";
 // Menu em 5 seções; cada seção lembra a última aba usada
 const GRUPOS = [
-  ["pautas", "Pautas", [["novidades", "Novidades"], ["checklist", "Checklist"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
+  ["pautas", "Pautas", [["novidades", "Novidades"], ["checklist", "Checklist"], ["curiosidades", "Curiosidades"], ["bastidores", "Bastidores"], ["repercussao", "Repercussão"], ["mundo", "Mundo"], ["politica", "Política do dia"], ["votacoes", "Votações"], ["compras", "Compras"], ["cidades", "Cidades"], ["buscar", "Buscar"], ["alertas", "Alertas"], ["rankings", "Rankings"]]],
   ["escrever", "Escrever", [["redator", "Redator"], ["editor", "Editor"], ["redes", "Redes"], ["transcritor", "Transcritor"], ["tradutor", "Tradutor"]]],
   ["enviar", "Enviar", [["boletim", "Boletim"], ["newsletter", "Newsletter"]]],
   ["resultados", "Resultados", [["primeiro", "Saiu primeiro?"], ["historico", "Histórico e gasto"]]],
