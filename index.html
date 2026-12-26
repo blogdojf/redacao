@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1797948725";
+const VERSAO_APP = "1798293452";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1113,15 +1113,34 @@ async function cidApi(acao, params = {}, corpo) {
   const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j;
 }
 const nomeDia = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
+// Mapa da semana (pedido do JF, 26/12/2026): quem ficou sem matéria e do que a população reclama
+const semTxt = (l) => l.dias_sem === null ? "sem matéria desde 04/12" : l.dias_sem === 0 ? "saiu hoje" : `sem matéria há ${l.dias_sem} dia${l.dias_sem > 1 ? "s" : ""}`;
+function mapaLinha(l) {
+  const velha = l.pauta && Date.now() - Date.parse(l.pauta.quando) > 3 * 86400000;
+  return `<li style="margin:8px 0;overflow-wrap:anywhere">${l.saiu ? "✅ " : ""}<b>${esc(l.nome)}</b> <span class="mais">· ${esc(l.regiao)} · ${semTxt(l)}</span>
+    ${l.pauta ? `<br>${l.pauta.reclamacao ? "📣 " : ""}<a href="${esc(l.pauta.url)}" target="_blank" rel="noopener">${esc(l.pauta.titulo)}</a>
+      <div class="mais">${l.pauta.reclamacao ? "reclamação ou cobrança" : "assunto da cidade"} · ${hora(l.pauta.quando)}${velha ? " · confira se o problema continua" : ""}</div>` : `<br><span class="mais">Nada forte na Ronda nos últimos 7 dias.</span>`}</li>`;
+}
+function mapaHtml(m) {
+  const dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7), ul = "list-style:none;padding:0;margin:0";
+  return `<div class="bloco" style="margin-bottom:14px"><h2><span>🗺️ Mapa da semana de ${dm(m.semana)}</span></h2>
+    <p class="mais">Nos últimos 7 dias o blog falou de <b>${m.na7} dos ${m.total} municípios</b>. Em <b>${m.reclamando} cidades sem matéria</b> tem gente cobrando solução. Conta feita com as matérias desde ${dm(m.desde)}.${m.gravada ? "" : " Esta é a prévia: a lista da semana fecha na segunda, às 7h10."}</p>
+    ${m.rota.map((d) => `<h3 style="font:700 19px 'Barlow Condensed';margin:12px 0 2px">${d.dia} ${dm(d.data)}</h3><ul style="${ul}">${d.cidades.map(mapaLinha).join("")}${d.zona ? mapaLinha(d.zona) : ""}</ul>`).join("")}</div>
+    <details class="bloco" style="margin-bottom:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>Ver todas as regiões e as zonas de São Paulo</b></summary>
+      <p class="mais"><b>Capital, matérias em 7 dias:</b> ${m.zonas.map((z) => `${esc(z.nome)} ${z.na7}`).join(" · ")}</p>
+      ${m.regioes.map((r) => `<h3 style="font:700 19px 'Barlow Condensed';margin:12px 0 2px">${esc(r.nome)}: ${r.na7} de ${r.total} cidades na semana</h3>
+        ${r.reclamando.length ? `<ul style="${ul}">${r.reclamando.map(mapaLinha).join("")}</ul>` : `<p class="mais" style="margin:2px 0">Nenhuma reclamação nova em cidade sem matéria.</p>`}
+        ${r.esquecidas.length ? `<details><summary class="mais" style="cursor:pointer">${r.esquecidas.length} cidades sem matéria desde 04/12</summary><p class="mais">${r.esquecidas.map(esc).join(", ")}</p></details>` : ""}`).join("")}</details>`;
+}
 async function telaCidades(verDuvidas = false) {
   $("#main").innerHTML = `<div class="andamento"><div class="giro"></div><div>Abrindo a agenda das cidades…</div></div>`;
-  const d = await cidApi("agenda", { dias: "7" });
+  const [d, mapa] = await Promise.all([cidApi("agenda", { dias: "7" }), cidApi("mapa").catch(() => null)]);
   const duv = verDuvidas ? await cidApi("duvidas") : null;
   const item = (x, dia) => `<div class="bloco" style="margin-bottom:10px"><h2><span>${x.tipo === "aniversario" ? "🎂 " + esc(x.nome) + (x.anos ? ` · ${x.anos} anos` : "") : "⛪ " + esc(x.nome) + " · " + esc(x.padroeiro)}</span></h2>
       ${x.confirmada ? "" : `<div class="alerta" style="margin:6px 0">⚠️ Data não confirmada em fonte oficial (prefeitura, câmara, IBGE ou lei). Confira antes de postar ou falar com alguém da cidade.</div>`}
       <div class="mais">${x.tipo === "aniversario" ? `aniversário${x.aniv_tipo ? " (" + esc(x.aniv_tipo) + ")" : ""}` : "dia do padroeiro"}${x.fonte ? ` · <a href="${esc(x.fonte)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}${x.duvida && !x.conferido ? ` · <b style="color:#8a1c12">conferir: ${esc(x.duvida)}</b>` : ""}</div>
       ${x.post ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(x.post)}</p><div class="acoes"><button class="b on" type="button" data-cidcp="${esc(x.post)}">Copiar post</button></div>` : ""}</div>`;
-  $("#main").innerHTML = `<p class="mais" style="margin-top:0">${d.total} cidades na agenda · às 6h50 o celular apita com as cidades do dia e os posts prontos.
+  $("#main").innerHTML = `${mapa ? mapaHtml(mapa) : `<div class="alerta">Não consegui montar o mapa da semana agora. A agenda está abaixo.</div>`}<p class="mais" style="margin-top:0">${d.total} cidades na agenda · às 6h50 o celular apita com as cidades do dia e os posts prontos.
       ${d.com_duvida ? `<button class="b" type="button" id="cid-duv">${verDuvidas ? "Esconder" : "Ver"} as ${d.com_duvida} cidades para conferir</button>` : ""}</p>
     ${duv ? `<div class="bloco" style="margin-bottom:14px"><h2>Cidades para conferir</h2><p class="mais">As fontes não bateram ou faltou dado. Corrija e salve: a cidade fica marcada como conferida.</p>
       ${duv.itens.map((c) => `<form class="form" data-cidf="${c.ibge_id}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;max-width:none;border-top:1px solid #ddd;padding-top:8px;margin-top:8px">
