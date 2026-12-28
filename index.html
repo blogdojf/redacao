@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1798465586";
+const VERSAO_APP = "1798473769";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -1124,15 +1124,15 @@ const nomeDia = (iso) => { const [a, m, d] = iso.split("-").map(Number); return 
 // Mapa da semana (pedido do JF, 26/12/2026): quem ficou sem matéria e do que a população reclama
 const semTxt = (l) => l.dias_sem === null ? "sem matéria desde 04/12" : l.dias_sem === 0 ? "saiu hoje" : `sem matéria há ${l.dias_sem} dia${l.dias_sem > 1 ? "s" : ""}`;
 function mapaLinha(l) {
-  const velha = l.pauta && Date.now() - Date.parse(l.pauta.quando) > 3 * 86400000;
+  const quando = l.pauta && (l.pauta.quando.length === 10 ? "publicada em " + l.pauta.quando.slice(8) + "/" + l.pauta.quando.slice(5, 7) : hora(l.pauta.quando));
   return `<li style="margin:8px 0;overflow-wrap:anywhere">${l.saiu ? "✅ " : ""}<b>${esc(l.nome)}</b> <span class="mais">· ${esc(l.regiao)} · ${semTxt(l)}</span>
     ${l.pauta ? `<br>${l.pauta.reclamacao ? "📣 " : ""}<a href="${esc(l.pauta.url)}" target="_blank" rel="noopener">${esc(l.pauta.titulo)}</a>
-      <div class="mais">${l.pauta.reclamacao ? "reclamação ou cobrança" : "assunto da cidade"} · ${hora(l.pauta.quando)}${velha ? " · confira se o problema continua" : ""}</div>` : `<br><span class="mais">Nada forte na Ronda nos últimos 7 dias.</span>`}</li>`;
+      <div class="mais">${l.pauta.reclamacao ? "reclamação ou cobrança" : "assunto da cidade"} · ${l.pauta.semData ? `⚠️ data não confirmada, achada em ${quando}` : quando}</div>` : `<br><span class="mais">Nada novo por enquanto.</span>`}</li>`;
 }
 function mapaHtml(m) {
   const dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7), ul = "list-style:none;padding:0;margin:0";
-  return `<div class="bloco" style="margin-bottom:14px"><h2><span>🗺️ Mapa da semana de ${dm(m.semana)}</span></h2>
-    <p class="mais">Nos últimos 7 dias o blog falou de <b>${m.na7} dos ${m.total} municípios</b>. Em <b>${m.reclamando} cidades sem matéria</b> tem gente cobrando solução. Conta feita com as matérias desde ${dm(m.desde)}.${m.gravada ? "" : " Esta é a prévia: a lista da semana fecha na segunda, às 7h10."}</p>
+  return `<div class="bloco" style="margin-bottom:14px"><h2><span>🗺️ Cidades de hoje</span></h2>
+    <p class="mais">Nos últimos 7 dias o blog falou de <b>${m.na7} dos ${m.total} municípios</b>. Em <b>${m.reclamando} cidades sem matéria</b> tem gente cobrando solução agora. A lista muda todo dia às 7h10 e só entra notícia de ${dm(m.corte)} para cá.</p>
     ${m.rota.map((d) => `<h3 style="font:700 19px 'Barlow Condensed';margin:12px 0 2px">${d.dia} ${dm(d.data)}</h3><ul style="${ul}">${d.cidades.map(mapaLinha).join("")}${d.zona ? mapaLinha(d.zona) : ""}</ul>`).join("")}</div>
     <details class="bloco" style="margin-bottom:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>Ver todas as regiões e as zonas de São Paulo</b></summary>
       <p class="mais"><b>Capital, matérias em 7 dias:</b> ${m.zonas.map((z) => `${esc(z.nome)} ${z.na7}`).join(" · ")}</p>
