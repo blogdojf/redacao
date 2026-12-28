@@ -146,7 +146,7 @@ a{color:var(--azul-forte)}
 <script>
 {
 const API = "https://qmanrfgeolvckuvieqlc.supabase.co/functions/v1/ronda-api";
-const VERSAO_APP = "1798293452";
+const VERSAO_APP = "1798465586";
 // No celular: se saiu versão nova, atualiza sozinho, ao abrir e toda vez que o app volta para a frente.
 // 08/12/2026: antes conferia uma vez só por sessão, e o iPhone mantém a sessão viva em segundo plano (a versão nova não chegava).
 async function conferirVersao() {
@@ -173,7 +173,15 @@ const est = { novos: false, guard: false, postados: false };
 async function api(acao, params = {}, corpo) {
   const q = new URLSearchParams({ acao, ...params });
   // a chave vai escondida no cabeçalho, não no endereço
-  const r = await fetch(`${API}?${q}`, corpo ? { method: "POST", headers: { "content-type": "application/json", "x-chave": chave }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } });
+  const opc = corpo ? { method: "POST", headers: { "content-type": "application/json", "x-chave": chave }, body: JSON.stringify(corpo) } : { headers: { "x-chave": chave } };
+  // leitura que falha (banco ocupado, internet do celular oscilando) tenta de novo sozinha, até 3 vezes; envio não repete
+  let r;
+  for (let v = 1; ; v++) {
+    try { r = await fetch(`${API}?${q}`, opc); } catch (e) { if (corpo || v >= 3) throw e; r = null; }
+    if (r && (r.status < 500 || corpo)) break;
+    if (v >= 3) throw new Error(`o servidor não respondeu, código ${r.status}`);
+    await new Promise((ok) => setTimeout(ok, v * 1500));
+  }
   if (r.status === 401) { pedirChave(); throw new Error("chave"); }
   return r.json();
 }
@@ -1852,7 +1860,10 @@ function mostrar() {
   const comoNovidades = aba === "novidades" || !!secaoAba;
   for (const id of ["#f-horas", "#f-nota", "#f-tema", "#f-busca", "#f-novos", "#f-guard", "#f-ordem"]) $(id).hidden = !comoNovidades;
   return (comoNovidades ? carregarNovidades : aba === "agentes" ? carregarAgentes : carregarFontes)().catch((e) => {
-    if (e.message !== "chave") $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda (${esc(e.message)}). Confira a internet e tente de novo.</div>`;
+    // se já tem notícia na tela, uma atualização que falhou não apaga a lista: avisa em cima
+    if (e.message === "chave") return;
+    if (comoNovidades && document.querySelector("#main .it")) { $("#av-velha")?.remove(); return $("#main").insertAdjacentHTML("afterbegin", `<p class="alerta" id="av-velha">Não consegui atualizar agora (${esc(e.message)}). A lista abaixo é a anterior.</p>`); }
+    $("#main").innerHTML = `<div class="vazio">Não consegui falar com a Ronda (${esc(e.message)}). Confira a internet e tente de novo.</div>`;
   });
 }
 
